@@ -53,7 +53,7 @@ try {
   await upload(a,'alpha-replaced.pdf',replacement,idA);
   const concurrent=await uploadAttempt(a,'alpha-overlap.pdf',old,idA);assert.equal(concurrent.status,409);
   await waitReady(a,idA);
-  const after=await chat(a,'What is the current value of Alpha?',[idA]);
+  let after;for(let attempt=0;attempt<6;attempt++){after=await chat(a,'What is the current value of Alpha?',[idA]);if(after.citations.length)break;await new Promise(resolve=>setTimeout(resolve,3000));}
   assert(after.citations.length>0 && after.citations.every(c=>!c.excerpt.includes('41')));
   const oldMessages=await a(`/api/conversations/${one.conversationId}/messages`);
   assert(oldMessages.data.filter(m=>m.role==='assistant'&&m.content.includes('invalidated')).length>0);

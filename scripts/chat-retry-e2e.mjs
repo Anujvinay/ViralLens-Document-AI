@@ -16,10 +16,10 @@ try{
   await page.getByLabel('Select Retry fixture.pdf').check();
   let attempts=0;
   await page.route(`${api}/api/chat`,async route=>{if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':web,'access-control-allow-credentials':'true','access-control-allow-methods':'POST','access-control-allow-headers':'content-type'}});attempts++;await route.fulfill({status:attempts===1?429:200,headers:{'access-control-allow-origin':web,'access-control-allow-credentials':'true'},contentType:'application/json',body:JSON.stringify(attempts===1?{error:'AI provider quota reached. Please try again later.'}:{answer:'Synthetic retry response',citations:[],conversationId:new mongoose.Types.ObjectId().toString(),documentIds:[String(doc._id)]})})});
-  await page.getByLabel('Question').fill('What is the test value?');await page.getByRole('button',{name:'Ask'}).click();
+  await page.getByRole('textbox',{name:'Question'}).fill('What is the test value?');await page.getByRole('button',{name:'Send message'}).click();
   await page.locator('.center-pane .chat-error').waitFor();
   assert.equal(await page.locator('.message').count(),0);
-  assert.equal(await page.getByLabel('Question').inputValue(),'What is the test value?');
+  assert.equal(await page.getByRole('textbox',{name:'Question'}).inputValue(),'What is the test value?');
   await page.getByRole('button',{name:'Retry question'}).click();
   await page.getByText('Synthetic retry response').waitFor();
   await page.locator('.message.pending').waitFor({state:'hidden'});

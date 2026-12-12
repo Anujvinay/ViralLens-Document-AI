@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answer, chunkPages, isSimpleGreeting, normalizeCitations, ProviderError } from './rag.js';
+import { answer, CAPABILITY_REPLY, chunkPages, GREETING_REPLY, IDENTITY_REPLY, isSimpleGreeting, localQuickReply, normalizeCitations, ProviderError } from './rag.js';
 
 const sampleEvidence = [
   { chunkId: 'c1', documentId: 'd1', documentName: 'Policy.pdf', page: 1, excerpt: 'Introductory overview.' },
@@ -37,18 +37,22 @@ describe('citation mapping', () => {
   });
 });
 
-describe('greeting detection', () => {
-  it('matches simple greetings locally', () => {
-    expect(isSimpleGreeting('Hi')).toBe(true);
-    expect(isSimpleGreeting('Hello!')).toBe(true);
-    expect(isSimpleGreeting('Hey there')).toBe(true);
+describe('local greeting, identity, and capability detection', () => {
+  it('matches simple greetings, identity, and capability prompts locally', () => {
+    expect(localQuickReply('Hi')).toBe(GREETING_REPLY);
+    expect(localQuickReply('Hello!')).toBe(GREETING_REPLY);
+    expect(localQuickReply('Hey there')).toBe(GREETING_REPLY);
+    expect(localQuickReply('What is your name?')).toBe(IDENTITY_REPLY);
+    expect(localQuickReply('Who are you?')).toBe(IDENTITY_REPLY);
+    expect(localQuickReply('What can you do?')).toBe(CAPABILITY_REPLY);
     expect(isSimpleGreeting('Good morning')).toBe(true);
   });
 
-  it('does not intercept factual questions starting with greetings', () => {
-    expect(isSimpleGreeting('Hi, how many annual leave days are allowed?')).toBe(false);
-    expect(isSimpleGreeting('Hello what does the travel policy say?')).toBe(false);
-    expect(isSimpleGreeting('What is the safety code?')).toBe(false);
+  it('does not intercept factual questions or greeting-prefixed factual questions', () => {
+    expect(localQuickReply('Hi, how many annual leave days are allowed?')).toBeNull();
+    expect(localQuickReply('Hello what does the travel policy say?')).toBeNull();
+    expect(localQuickReply('Who are you citing on page 4?')).toBeNull();
+    expect(localQuickReply('What is the safety code?')).toBeNull();
   });
 });
 

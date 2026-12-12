@@ -12,10 +12,23 @@ export type Evidence = { index?: number; chunkId: string; documentId: string; do
 export class ProviderError extends Error { constructor(public status: number, message: string, public fallbackAvailable = false) { super(message); } }
 
 export const GREETING_REPLY = 'Hello! How can I help you with your documents today?';
+export const IDENTITY_REPLY = "I'm ViralLens, your AI document assistant.";
+export const CAPABILITY_REPLY = 'I can help you understand your uploaded documents, answer questions, compare information and provide supporting source citations.';
+
 const GREETING_RE = /^(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)|greetings)(?:\s+(?:there|virallens))?[!.,?]*$/i;
+const IDENTITY_RE = /^(?:who\s+are\s+you|what(?:'s|\s+is)\s+your\s+name|tell\s+me\s+your\s+name)[!.,?]*$/i;
+const CAPABILITY_RE = /^(?:what\s+can\s+you\s+do|what\s+do\s+you\s+do|how\s+can\s+you\s+help(?:\s+me)?|what\s+are\s+your\s+capabilities|help)[!.,?]*$/i;
+
+export function localQuickReply(question: string): string | null {
+  const clean = question.trim();
+  if (GREETING_RE.test(clean)) return GREETING_REPLY;
+  if (IDENTITY_RE.test(clean)) return IDENTITY_REPLY;
+  if (CAPABILITY_RE.test(clean)) return CAPABILITY_REPLY;
+  return null;
+}
 
 export function isSimpleGreeting(question: string) {
-  return GREETING_RE.test(question.trim());
+  return localQuickReply(question) !== null;
 }
 
 export function groqFallbackAvailable() {

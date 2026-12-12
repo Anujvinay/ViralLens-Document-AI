@@ -1,4 +1,4 @@
-import express from 'express'; import mongoose from 'mongoose'; import cors from 'cors'; import helmet from 'helmet'; import cookieParser from 'cookie-parser'; import rateLimit from 'express-rate-limit'; import Busboy from 'busboy'; import { z } from 'zod'; import { connectDatabase } from './db.js'; import { env } from './config.js'; import { User, Document, Version, Chunk, Message, Conversation } from './models.js'; import { hashPassword, verifyPassword, setAuth, requireAuth, cookieOptions } from './auth.js'; import { processPdf } from './ingest.js'; import { answer, embed, GREETING_REPLY, groqFallbackAvailable, isSimpleGreeting, ProviderError, safeVersionIds, vectorSearch } from './rag.js';
+import express from 'express'; import mongoose from 'mongoose'; import cors from 'cors'; import helmet from 'helmet'; import cookieParser from 'cookie-parser'; import rateLimit from 'express-rate-limit'; import Busboy from 'busboy'; import { z } from 'zod'; import { connectDatabase } from './db.js'; import { env } from './config.js'; import { User, Document, Version, Chunk, Message, Conversation } from './models.js'; import { hashPassword, verifyPassword, setAuth, requireAuth, cookieOptions } from './auth.js'; import { processPdf } from './ingest.js'; import { answer, embed, groqFallbackAvailable, localQuickReply, ProviderError, safeVersionIds, vectorSearch } from './rag.js';
 class HttpError extends Error { constructor(public status:number,message:string){super(message)} }
 const validId=/^[a-f0-9]{24}$/i;
 const app = express(); app.param('id',(_req,res,next,id)=>validId.test(id)?next():res.status(400).json({error:'Invalid id'})); app.use(helmet()); app.use(cors({ origin: env.FRONTEND_URL, credentials: true })); app.use(express.json({ limit: '1mb' })); app.use(cookieParser()); app.use(rateLimit({ windowMs: 60_000, limit: 100, standardHeaders: true })); app.use('/api/auth',rateLimit({windowMs:15*60_000,limit:20,standardHeaders:true}));
@@ -32,7 +32,7 @@ app.post('/api/documents',requireAuth,async(req,res,next)=>{try{const file=await
 app.post('/api/documents/:id/versions',requireAuth,async(req,res,next)=>{try{const file=await parsePdfUpload(req);if(file.buffer.length<5||file.buffer.subarray(0,5).toString()!=='%PDF-')return res.status(400).json({error:'Invalid PDF signature'});const doc=await Document.findOneAndUpdate({_id:req.params.id,userId:req.userId,status:{$in:['ready','failed']}},{$set:{status:'processing'}},{new:true});if(!doc)return res.status(409).json({error:'Document is unavailable or already processing'});const previous=await Version.findOne({documentId:doc._id,userId:req.userId}).sort({version:-1}).select('version');const version=await Version.create({documentId:doc.id,userId:req.userId,version:(previous?.version||0)+1,originalName:file.name,sha256:(await import('./rag.js')).sha256(file.buffer)});processPdf(doc.id,version.id,req.userId!,file.buffer).catch(()=>{});res.status(202).json({id:doc.id,version:version.version,status:'processing'});}catch(e){next(e)}});
 app.delete('/api/documents/:id',requireAuth,async(req,res)=>{const doc=await Document.findOneAndUpdate({_id:req.params.id,userId:req.userId,status:{$ne:'deleted'}},{$set:{status:'deleted',activeVersionId:null}},{new:true});if(!doc)return res.status(404).json({error:'Document not found'});await Chunk.deleteMany({documentId:doc._id,userId:req.userId});await Version.updateMany({documentId:doc._id,userId:req.userId},{$set:{status:'retired'}});await Message.updateMany({userId:req.userId,'citations.documentId':doc._id},{$set:{citations:[],content:'This answer was invalidated because a cited document was deleted.'}});await Conversation.updateMany({userId:req.userId,documentIds:doc._id},{$pull:{documentIds:doc._id}});res.status(204).end()});
 app.post('/api/chat',requireAuth,async(req,res,next)=>{try{
-  const q=z.object({question:z.string().min(2).max(2000),conversationId:z.string().regex(validId).optional(),documentIds:z.array(z.string().regex(validId)).min(1).max(30).optional(),provider:z.enum(['gemini','groq']).optional(),allowFallback:z.boolean().optional()}).parse(req.body);
+  const q=z.object({question:z.string().min(2).max(2000),conversationId:z.string().regex(validId).optional(),documentIds:z.array(z.string().regex(validId)).min(1).max(30).optional(),provider:z.enum(['gemini','groq']).optional(),allowFallback:z.boolean().optional(),truncateFrom:z.number().int().min(0).max(500).optional()}).parse(req.body);
   if(q.provider&&q.provider!==env.AI_PROVIDER&&!(q.provider==='groq'&&groqFallbackAvailable()))return res.status(400).json({error:'Requested AI provider is not enabled'});
   const conversation=q.conversationId?await Conversation.findOne({_id:q.conversationId,userId:req.userId}):null;
   if(q.conversationId&&!conversation)return res.status(404).json({error:'Conversation not found'});
@@ -40,31 +40,42 @@ app.post('/api/chat',requireAuth,async(req,res,next)=>{try{
   if(!requested.length)return res.status(400).json({error:'Select at least one document'});
   const owned=await Document.find({_id:{$in:requested},userId:req.userId,status:{$in:['ready','processing']},activeVersionId:{$ne:null}}).select('_id');
   if(owned.length!==new Set(requested).size)return res.status(400).json({error:'Selected documents must have an active version and be owned by you'});
-  const history=conversation?await Message.find({conversationId:conversation._id,userId:req.userId}).sort({createdAt:-1}).limit(6).lean():[];
-  const previous=history.reverse().map(m=>({role:String(m.role),content:String(m.content)}));
+  const allMessages=conversation?await Message.find({conversationId:conversation._id,userId:req.userId}).sort({createdAt:1}).lean():[];
+  if(q.truncateFrom!==undefined&&q.truncateFrom>allMessages.length)return res.status(400).json({error:'Invalid message index for edit or regeneration'});
+  const prior=q.truncateFrom!==undefined?allMessages.slice(0,q.truncateFrom):allMessages;
+  const previous=prior.slice(-6).map(m=>({role:String(m.role),content:String(m.content)}));
   const searchText=[...previous.filter(m=>m.role==='user').slice(-2).map(m=>m.content),q.question].join(' ');
   const ids=await safeVersionIds(req.userId!,requested);
+  const quick=localQuickReply(q.question);
   let result: { answer: string; citations: Awaited<ReturnType<typeof vectorSearch>>; providerUsed: string; fallbackUsed: boolean };
-  if(isSimpleGreeting(q.question)){
-    result={answer:GREETING_REPLY,citations:[],providerUsed:'local',fallbackUsed:false};
+  if(quick!==null){
+    result={answer:quick,citations:[],providerUsed:'local',fallbackUsed:false};
   }else{
     const evidence=await vectorSearch(req.userId!,ids,await embed(searchText));
     result=await answer(q.question,evidence,previous,{provider:q.provider,allowFallback:q.allowFallback});
   }
   const current=await safeVersionIds(req.userId!,requested);
   if(ids.length!==current.length||ids.some(id=>!current.includes(id)))return res.status(409).json({error:'Documents changed while answering. Please retry.'});
+  const deterministicTitle=quick!==null?'New conversation':q.question.trim().slice(0,80);
+  const shouldSetTitle=!conversation||(quick===null&&(conversation.title==='New conversation'||q.truncateFrom===0));
+  const effectiveTitle=shouldSetTitle?deterministicTitle:(conversation?.title||deterministicTitle);
+  const dropIds=q.truncateFrom!==undefined?allMessages.slice(q.truncateFrom).map(m=>m._id):[];
   const session=await mongoose.startSession();let savedId='';
   try {await session.withTransaction(async()=>{
-    const c=conversation||(await Conversation.create([{userId:req.userId,title:q.question.slice(0,80),documentIds:requested}],{session}))[0];
+    const c=conversation||(await Conversation.create([{userId:req.userId,title:deterministicTitle,documentIds:requested}],{session}))[0];
     savedId=String(c._id);
-    if(conversation&&q.documentIds)await Conversation.updateOne({_id:c._id,userId:req.userId},{$set:{documentIds:requested}},{session});
+    if(dropIds.length)await Message.deleteMany({_id:{$in:dropIds},userId:req.userId,conversationId:c._id},{session});
+    if(conversation&&(q.documentIds||shouldSetTitle)){
+      await Conversation.updateOne({_id:c._id,userId:req.userId},{$set:{...(q.documentIds?{documentIds:requested}:{}),...(shouldSetTitle?{title:effectiveTitle}:{})}},{session});
+    }
     await Message.create([{userId:req.userId,conversationId:c._id,role:'user',content:q.question},{userId:req.userId,conversationId:c._id,role:'assistant',content:result.answer,citations:result.citations}],{session,ordered:true});
   })}finally{await session.endSession()}
   const after=await safeVersionIds(req.userId!,requested);
   if(ids.length!==after.length||ids.some(id=>!after.includes(id))){await Message.updateMany({userId:req.userId,conversationId:savedId,role:'assistant','citations.documentId':{$in:requested}},{$set:{content:'This answer was invalidated because a document changed.',citations:[]}});return res.status(409).json({error:'Documents changed while answering. Please retry.'})}
-  res.json({...result,conversationId:savedId,documentIds:requested});
+  res.json({...result,conversationId:savedId,title:effectiveTitle,documentIds:requested});
 }catch(e){next(e)}});
 app.get('/api/conversations',requireAuth,async(req,res)=>res.json(await Conversation.find({userId:req.userId}).sort({updatedAt:-1}).lean()));
+app.patch('/api/conversations/:id',requireAuth,async(req,res,next)=>{try{const body=z.object({title:z.string().trim().min(1).max(80)}).parse(req.body);const c=await Conversation.findOneAndUpdate({_id:req.params.id,userId:req.userId},{$set:{title:body.title}},{new:true}).lean();if(!c)return res.status(404).json({error:'Conversation not found'});res.json(c)}catch(e){next(e)}});
 app.get('/api/conversations/:id/messages',requireAuth,async(req,res)=>{if(!await Conversation.exists({_id:req.params.id,userId:req.userId}))return res.status(404).json({error:'Conversation not found'});res.json(await Message.find({conversationId:req.params.id,userId:req.userId}).sort({createdAt:1}).lean())});
 app.delete('/api/conversations/:id',requireAuth,async(req,res)=>{const c=await Conversation.findOneAndDelete({_id:req.params.id,userId:req.userId});if(!c)return res.status(404).json({error:'Conversation not found'});await Message.deleteMany({conversationId:c._id,userId:req.userId});res.status(204).end()});
 app.use((err:unknown,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{ if(err instanceof HttpError)return res.status(err.status).json({error:err.message}); if(err instanceof ProviderError)return res.status(err.status).json({error:err.message,...(err.fallbackAvailable?{fallbackAvailable:true}:{})}); if(err instanceof z.ZodError)return res.status(400).json({error:'Invalid request',issues:err.issues}); const detail=err as {name?:string;code?:number|string;status?:number};console.error('request failed',detail?.name||'unknown',detail?.status||detail?.code||''); if(detail?.status===429)return res.status(429).json({error:'AI provider quota reached. Please try again later.'}); res.status(500).json({error:'Internal server error'}); });

@@ -1,11 +1,24 @@
 # Architecture
 
-ViralLens is a small two-process TypeScript application: a Next.js App Router client and an Express REST API. MongoDB Atlas stores users, document metadata, immutable processing versions, bounded chunks with embeddings, and user-scoped conversation messages.
+ViralLens is a two-process TypeScript application: a Next.js App Router client (`web/`) and an Express REST API (`server/`). MongoDB Atlas stores users, document metadata, immutable processing versions, bounded text chunks with `3072`-dimensional embeddings, and user-scoped conversation messages.
 
-Every resource query includes the authenticated user id. A document becomes searchable when it has an active version, including while a replacement is processing. Activation updates the current version atomically and then removes retired chunks. Vector search filters by `userId`, active `versionId`, and chunk status, then revalidates document ownership and current version before generation.
+## Data ownership and versioning
 
-Each conversation stores a bounded list of selected document IDs. The chat endpoint validates their ownership and readiness on every request, resolves current active version IDs, and filters vector search by those versions. It rechecks versions before saving an answer. Previous turns provide reference context but cannot expand the document scope.
+Every resource query filters by the authenticated `userId`. Uploaded files pass magic-byte signature validation (`%PDF-`), size limits (`MAX_UPLOAD_MB`), and Zod parameter checks before ingestion begins. Each upload or replacement creates a separate immutable version record:
+1. Initial processing extracts page-aware text, splits pages into bounded overlapping chunks, embeds chunks with Gemini (`gemini-embedding-001`, `3072` dimensions), and stores them under the pending `versionId`.
+2. During replacement, the prior active version remains searchable until the new version finishes indexing. Activation updates `activeVersionId` atomically and removes retired chunks.
+3. Deleting a document deletes the document, its versions, and its chunks for that user, making cited pages unavailable on future requests.
 
-The intended ingestion path is: signature/size validation → page-aware PDF extraction → overlapping chunks → Gemini embeddings → chunk persistence → activation. Generation receives only retrieved evidence and must cite existing chunk/page records; insufficient evidence returns an explicit not-found answer.
+## Scoped RAG pipeline and chat flow
 
-Security boundaries include HttpOnly SameSite cookies, Helmet, CORS allowlisting, rate limits, bcrypt password hashes, Zod validation, safe error messages, and no provider fallback unless explicitly configured. Provider retention and Atlas backups remain external privacy limitations.
+1. Standalone conversational turns (`Hi`/`Hello`, `What is your name?`, `What can you do?`) are answered locally in `POST /api/chat` (`localQuickReply()` in `server/src/rag.ts`) before `embed()` or `answer()`, consuming zero Gemini or Groq API quota while leaving factual and greeting-prefixed questions routed to RAG.
+2. Each conversation stores a bounded list of selected `documentIds` (also editable on the conversation or updated per turn). `POST /api/chat` validates ownership and `ready` status on every request, resolves current `activeVersionId` values, and filters MongoDB Atlas Vector Search by `userId`, `documentId`, `versionId`, and chunk status.
+3. Answer generation receives only retrieved evidence plus bounded prior user/assistant turns for multi-turn coherence (`conversation` history cannot widen document scope).
+4. `normalizeCitations()` remaps non-consecutive LLM `[n]` citations in first-appearance order to `[1]`, `[2]`, ... in both answer text and persisted citation metadata (`index`, `chunkId`, `documentId`, `documentName`, `page`, `excerpt`).
+5. Before persisting the user/assistant messages in a Mongoose transaction (`ordered: true`), the server revalidates active document versions so concurrent deletions or replacements cannot commit stale evidence.
+6. Question editing and answer regeneration send `truncateFrom` (user-scoped index inside the conversation) so `POST /api/chat` atomically truncates downstream turns inside the transaction before writing the replacement turn. Conversations can also be renamed via `PATCH /api/conversations/:id`, and their initial `'New conversation'` title deterministically updates from the first substantive question.
+
+## Provider separation and security boundaries
+
+- **AI provider boundaries:** Embeddings always use server-side `gemini-embedding-001` (`3072` dims) to match the Atlas Vector Search index. Answer generation supports explicit provider selection (`gemini` or `groq`) and consent-based fallback (`allowFallback: true`) only when explicitly confirmed by the user after Gemini returns HTTP `429`.
+- **Web and API hardening:** `HttpOnly` `SameSite=Lax` JWT cookies, Helmet security headers, strict CORS allowlisting (`FRONTEND_URL`), IP rate limiting on auth and API endpoints, bcrypt password hashing, Zod validation on all inputs and ObjectIds, sanitized API errors, zero-HTML pure-React Markdown rendering with protocol-filtered links (`http`, `https`, `mailto`), and secret-free logging.

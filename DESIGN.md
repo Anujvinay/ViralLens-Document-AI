@@ -267,15 +267,14 @@ Every interactive element must implement explicit resting, hover, active (`trans
 - **Session handling:** If `GET /api/documents` or `GET /api/conversations` returns `401`, redirect cleanly to `/` instead of rendering an empty authenticated shell silently. Add `Sign out` calling `POST /api/auth/logout`.
 - **Upload & Replace:** Disable upload/replace triggers while a file upload is in flight, show `"Uploading..."` feedback, validate `.pdf` / `20 MB` client-side before `POST`, and poll `GET /api/documents` while any document is `processing`.
 - **Conversation switching & deletion:** `New conversation` clears thread & `conversationId`. Selecting a history item highlights it immediately and loads all turns from `GET /api/conversations/:id/messages`. Deleting a conversation removes it via `DELETE /api/conversations/:id`.
-- **Composer & Citations:** `Enter` sends, `Shift+Enter` inserts newline. Citations render expanded/collapsible with `aria-expanded` and high-contrast page locators.
+- **Composer & Citations:** `Enter` sends, `Shift+Enter` inserts newline. Citations render as compact inline clickable `[n]` badges with accessible `role="dialog"` popovers on click (`Escape` or outside click dismissible), keeping source excerpts hidden until inspected.
 
 ---
 
-## 6. Verification Plan for Codex Implementation
+## 6. Final Production Implementation Notes (2026-12-12)
 
-After Codex implements `DESIGN.md` in `web/`:
-1. Run `npm run typecheck`, `npm run lint`, and `npm run build` (and rebuild Docker `web` if testing via Docker).
-2. Capture and review with `gravitas-visual-critic` across:
-   - `/` login & registration (`1440x900` and `390x844`)
-   - `/workspace` empty library, `processing`/`ready` document library, active multi-turn conversation with expanded citations, and mobile `Chat` / `Library` / `History` drawer (`1440x900`, `1024x768`, `390x844`)
-   - Dynamic viewport resize `1440px -> 390px` confirming zero horizontal overflow (`scrollWidth <= innerWidth`) and zero DevTools accessibility/form issues.
+The final UI polish preserves the optical-bracket identity and restrained single-accent grammar while refining surface tokens and workflows:
+- **Theme System (`web/app/theme.tsx`, `web/app/layout.tsx`, `web/app/globals.css`):** Light (`#f7f6f2` warm-stone canvas, `#efeee9` rail, `#ffffff` surface, `#0f5c6e` accent), Dark (`#161719` canvas, `#1c1d20` rail, `#212327` charcoal surface, `#3d95a8` accent), and System (`prefers-color-scheme`) modes persisted in `localStorage` (`vl_theme`) with a synchronous `<head>` init script preventing FOUC or hydration mismatch.
+- **Collapsible 3-Pane Shell & Overflow Safety:** Independent scrollbars for history, chat thread (with scroll-to-bottom control), and document library; both sidebars collapse cleanly on desktop (`1440px` expands main reading pane), tablet (`768px`) converts Library into a slide-over drawer, and mobile (`390px` / `320px`) uses stacked navigation with `min-height: 46px` on the composer textarea under `480px` so wrapped placeholders never clip.
+- **Chat Thread & Markdown UX:** Removed `"You"` / `"ViralLens"` message headers; added empty-thread suggested questions (hidden when no ready PDFs), generating indicator, message copy, inline question edit + answer regenerate (`truncateFrom`), conversation search + inline rename, safe zero-HTML Markdown rendering (headings, lists, tables, blockquotes, inline/fenced code, safe links, clustered inline citations), auto-resizing textarea, `ArrowUp` send control, `Paperclip` attachment button, and explicit Gemini / Groq provider selection with consent-based 429 fallback.
+- **Visual Critique & Regression Verification:** Inspected with `gravitas-visual-critic` + Unslop at `1440x900`, `768x900`, `390x844`, and `320x568` (Light & Dark modes) with zero console errors and zero horizontal overflow (`scrollWidth <= innerWidth`).

@@ -23,14 +23,14 @@ try {
   await page.waitForTimeout(12000); // Atlas Search indexes asynchronously after MongoDB marks the document ready.
   await page.getByLabel('Select browser-alpha.pdf').check();
   assert(await page.getByText('browser-alpha.pdf',{exact:true}).count()>0);
-  await page.getByLabel('Question').fill('What is the value of Browser Alpha?');
-  await page.getByRole('button',{name:'Ask'}).click();
+  await page.getByRole('textbox',{name:'Question'}).fill('What is the value of Browser Alpha?');
+  await page.getByRole('button',{name:'Send message'}).click();
   await page.getByText('Searching document evidence…').waitFor({state:'hidden',timeout:90000});
   assert(await page.locator('.message').count()>=2);
-  assert(await page.locator('.citation-chip').count()>0,'Browser answer has no source citation');
+  assert(await page.locator('.inline-cite').count()>0,'Browser answer has no source citation');
   const conversationCount=await page.locator('.conversation-row').count();assert.equal(conversationCount,1);
-  await page.getByLabel('Question').fill('Which mineral did I ask about?');
-  await page.getByRole('button',{name:'Ask'}).click();
+  await page.getByRole('textbox',{name:'Question'}).fill('Which mineral did I ask about?');
+  await page.getByRole('button',{name:'Send message'}).click();
   await page.getByText('Searching document evidence…').waitFor({state:'hidden',timeout:90000});
   assert.equal(await page.locator('.conversation-row').count(),1);
   await page.getByRole('button',{name:'New conversation'}).click();
