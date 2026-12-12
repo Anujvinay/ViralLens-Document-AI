@@ -118,7 +118,9 @@ export default function Home() {
                   {show ? 'Hide' : 'Show'}
                 </button>
               </span>
-              {mode === 'register' ? <small className={password.length >= 10 ? 'valid' : ''}>Use at least 10 characters.</small> : null}
+              {mode === 'register' ? (
+                <small className={password.length >= 10 ? 'valid' : ''}>Use at least 10 characters.</small>
+              ) : null}
             </label>
             {error ? (
               <div className="alert" role="alert">
@@ -126,12 +128,22 @@ export default function Home() {
               </div>
             ) : null}
             <button className="primary-button" disabled={loading}>
-              {loading ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign in' : 'Create account'}
+              {loading
+                ? mode === 'login'
+                  ? 'Signing in…'
+                  : 'Creating account…'
+                : mode === 'login'
+                  ? 'Sign in'
+                  : 'Create account'}
             </button>
           </form>
           <p className="switch-copy">
             {mode === 'login' ? 'New to ViralLens?' : 'Already have an account?'}{' '}
-            <button type="button" className="link-button" onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}>
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
+            >
               {mode === 'login' ? 'Create an account' : 'Sign in'}
             </button>
           </p>

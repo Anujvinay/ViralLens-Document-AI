@@ -5,13 +5,16 @@ ViralLens is a private PDF evidence workspace: upload multiple PDFs, select whic
 ## Setup and running
 
 ### Prerequisites
+
 - Node.js 22+ and npm (with committed `package-lock.json` for deterministic builds)
 - A MongoDB Atlas cluster with Vector Search enabled
 - A Gemini API key (`GEMINI_API_KEY`) for `3072`-dimensional embeddings (`gemini-embedding-001`) and optional Gemini chat generation
 - Optional: a Groq API key (`GROQ_API_KEY`) for explicit chat generation or consent-based HTTP `429` fallback (`qwen/qwen3.8-27b`)
 
 ### 1. Configure environment variables
+
 Copy `.env.example` to `.env` and fill in your credentials (never commit `.env`):
+
 - `MONGODB_URI`: MongoDB Atlas connection string
 - `JWT_SECRET`: long random signing secret for session cookies
 - `GEMINI_API_KEY`: required for PDF embeddings and query vectorization
@@ -22,19 +25,24 @@ Copy `.env.example` to `.env` and fill in your credentials (never commit `.env`)
 - `COOKIE_SECURE`: set `false` for local HTTP `localhost`, `true` when deploying behind HTTPS
 
 ### 2. Create the MongoDB Atlas Vector Search index
+
 On the `chunks` collection in your Atlas database, create a Vector Search index matching [`ATLAS_VECTOR_INDEX.json`](ATLAS_VECTOR_INDEX.json) (`3072` dimensions, `cosine` similarity, filter fields `userId`, `documentId`, `versionId`, `status`).
 
 ### 3. Start with one command (Docker Compose)
+
 After configuring `.env` and the Atlas Vector Search index:
+
 ```bash
 docker compose up --build
 ```
+
 - Web workspace: `http://localhost:3000`
 - Express API & health check: `http://localhost:5000/health`
 
 Docker builds embed local IBM Plex Sans & Mono WOFF2 fonts (`web/fonts/`, licensed under SIL OFL 1.1 per [`web/fonts/NOTICE.md`](web/fonts/NOTICE.md)) and inline `NEXT_PUBLIC_API_URL=http://localhost:5000` cleanly without external font network fetches.
 
 ### Local development (non-Docker)
+
 ```bash
 npm install
 npm run dev

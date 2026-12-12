@@ -1,1 +1,4 @@
-declare module 'busboy' { const Busboy: any; export default Busboy; }
+declare module 'busboy' {
+  const Busboy: any;
+  export default Busboy;
+}

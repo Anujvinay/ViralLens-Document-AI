@@ -6,7 +6,12 @@ import { chunkPages, extractPdfPageText } from './pdf.service.js';
 import { embed, toObjectId } from './rag.service.js';
 
 /** Polls Atlas Vector Search briefly so newly ready PDFs are immediately queryable without delaying UI activation past 15s. */
-async function waitForVectorIndex(userId: string, versionId: string, probeVector: number[], expectedCount: number): Promise<void> {
+async function waitForVectorIndex(
+  userId: string,
+  versionId: string,
+  probeVector: number[],
+  expectedCount: number
+): Promise<void> {
   const target = Math.min(expectedCount, 200);
   const limit = Math.max(target, 1);
   const numCandidates = Math.min(Math.max(limit * 4, 100), 1000);
@@ -82,12 +87,14 @@ export async function processPdf(documentId: string, versionId: string, userId: 
         const doc = await Document.findOne({ _id: documentId, userId, status: 'processing' }).session(session);
         if (!doc) throw new Error('Document was deleted or replaced');
 
-        await Version.updateMany({ documentId, userId, _id: { $ne: versionId }, status: 'active' }, { $set: { status: 'retired' } }).session(
-          session
-        );
-        await Document.updateOne({ _id: documentId, userId, status: 'processing' }, { $set: { status: 'ready', activeVersionId: versionId } }).session(
-          session
-        );
+        await Version.updateMany(
+          { documentId, userId, _id: { $ne: versionId }, status: 'active' },
+          { $set: { status: 'retired' } }
+        ).session(session);
+        await Document.updateOne(
+          { _id: documentId, userId, status: 'processing' },
+          { $set: { status: 'ready', activeVersionId: versionId } }
+        ).session(session);
       });
     } finally {
       await session.endSession();
@@ -99,7 +106,10 @@ export async function processPdf(documentId: string, versionId: string, userId: 
       { $set: { citations: [], content: 'This answer was invalidated because a cited document was replaced.' } }
     );
   } catch (error) {
-    await Version.updateOne({ _id: versionId, userId, status: 'processing' }, { $set: { status: 'failed', error: 'PDF processing failed' } });
+    await Version.updateOne(
+      { _id: versionId, userId, status: 'processing' },
+      { $set: { status: 'failed', error: 'PDF processing failed' } }
+    );
     await Chunk.deleteMany({ versionId, userId });
     await Document.updateOne({ _id: documentId, userId, status: 'processing' }, [
       { $set: { status: { $cond: [{ $ifNull: ['$activeVersionId', false] }, 'ready', 'failed'] } } }

@@ -36,7 +36,12 @@ export function UserMessage({
             onSaveEdit();
           }}
         >
-          <textarea aria-label="Edit question" rows={2} value={editDraft} onChange={e => onChangeDraft(e.target.value)} />
+          <textarea
+            aria-label="Edit question"
+            rows={2}
+            value={editDraft}
+            onChange={e => onChangeDraft(e.target.value)}
+          />
           <div className="edit-actions">
             <button type="button" className="ghost-button" onClick={onCancelEdit}>
               Cancel
@@ -50,7 +55,13 @@ export function UserMessage({
         <>
           <p>{content}</p>
           <div className="message-actions user-actions">
-            <button type="button" className="msg-action" title="Copy question" aria-label="Copy question" onClick={onCopy}>
+            <button
+              type="button"
+              className="msg-action"
+              title="Copy question"
+              aria-label="Copy question"
+              onClick={onCopy}
+            >
               {copied ? <Check size={13} /> : <Copy size={13} />}
             </button>
             {canEdit ? (

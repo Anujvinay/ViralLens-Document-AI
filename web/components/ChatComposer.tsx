@@ -38,7 +38,9 @@ export function ChatComposer({
     <form className={hiddenMobile ? 'composer hidden-mobile' : 'composer'} onSubmit={onSubmit}>
       <div className="composer-box">
         <div className="selected-scope">
-          {selectedReady.length ? `${selectedReady.length} selected: ${selectedReady.map(d => d.title).join(' · ')}` : 'Select ready documents in Library'}
+          {selectedReady.length
+            ? `${selectedReady.length} selected: ${selectedReady.map(d => d.title).join(' · ')}`
+            : 'Select ready documents in Library'}
         </div>
         <textarea
           ref={textareaRef}
@@ -55,18 +57,31 @@ export function ChatComposer({
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          placeholder={readyCount ? 'Ask a question about your selected documents' : 'Upload and index a PDF to ask a question'}
+          placeholder={
+            readyCount ? 'Ask a question about your selected documents' : 'Upload and index a PDF to ask a question'
+          }
         />
         <div className="composer-bottom">
           <div className="composer-left-tools">
-            <button type="button" className="icon-button" title="Attach PDF" aria-label="Attach PDF" disabled={busy} onClick={onTriggerAttach}>
+            <button
+              type="button"
+              className="icon-button"
+              title="Attach PDF"
+              aria-label="Attach PDF"
+              disabled={busy}
+              onClick={onTriggerAttach}
+            >
               <Paperclip size={15} />
             </button>
             <span className="composer-hint">Enter to send · Shift+Enter for new line</span>
             {aiConfig.fallbackAvailable || aiConfig.provider === 'groq' ? (
               <span className="provider-controls">
                 {aiConfig.fallbackAvailable ? (
-                  <select aria-label="Answer provider" value={provider} onChange={e => onChangeProvider(e.target.value as AiProvider)}>
+                  <select
+                    aria-label="Answer provider"
+                    value={provider}
+                    onChange={e => onChangeProvider(e.target.value as AiProvider)}
+                  >
                     <option value="gemini">Gemini</option>
                     <option value="groq">Groq</option>
                   </select>

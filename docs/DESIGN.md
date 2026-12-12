@@ -12,7 +12,7 @@ Inspected live at `http://localhost:3000` and `http://localhost:3000/workspace` 
 
 1. **Missing CSS rules cause unstyled native controls:** `web/app/workspace/page.tsx` references `.history`, `.privacy`, `.notice`, `.row-action`, `.chat`, `.answer`, and `.citations`, none of which exist in `web/app/globals.css`. As a result, `Replace`, `Delete`, `Ask`, and recent-question buttons render as unstyled default gray browser buttons, the question input touches the card edges, and answers/citations have no styling.
 2. **Broken shell geometry and wasted viewport:** On desktop (`1440x900`), the workspace content column is locked to a ~570px left-aligned strip leaving nearly half the viewport blank, and the sidebar and auth hero backgrounds terminate above the full page height in full-page captures. Dynamic viewport resizing from desktop to `390px` without reload overflows horizontally.
-3. **Broken sidebar information hierarchy and dead navigation:** `.aside-note` uses `margin-top: auto`, pushing `Recent questions` *below* the AI disclosure at the bottom of the sidebar. The `Conversations` navigation link has no `href` or click handler.
+3. **Broken sidebar information hierarchy and dead navigation:** `.aside-note` uses `margin-top: auto`, pushing `Recent questions` _below_ the AI disclosure at the bottom of the sidebar. The `Conversations` navigation link has no `href` or click handler.
 4. **Incomplete conversation & session UX despite backend support:**
    - `GET /api/conversations/:id/messages` returns the full message history, yet `workspace/page.tsx` discards earlier turns and renders only the last assistant reply (`[...messages].reverse().find(...)`).
    - `POST /api/auth/logout` and `DELETE /api/conversations/:id` exist on the server, yet the UI provides no sign-out control, no new-conversation reset, and no conversation delete action.
@@ -22,6 +22,7 @@ Inspected live at `http://localhost:3000` and `http://localhost:3000/workspace` 
 ### Hiring Evaluator Assessment
 
 From a senior product engineering / SaaS design evaluator's standpoint, the current UI would fail evaluation on three grounds:
+
 - **Craft credibility:** Unstyled HTML buttons (`Ask`, `Replace`, `Delete`) next to a styled primary CTA (`Upload PDF`) make the product look broken or half-finished.
 - **Core workflow visibility:** A document Q&A product hides the conversation thread, has no visible citation hierarchy, and strands `Ask` at the bottom of a cramped box instead of anchoring the reading and verification experience.
 - **Production readiness:** Missing `Sign out`, missing password rules/toggle on registration, missing upload/processing feedback, and raw `window.confirm()` dialogs signal prototype scaffolding rather than a shippable SaaS tool.
@@ -44,44 +45,45 @@ From a senior product engineering / SaaS design evaluator's standpoint, the curr
 
 ### 3.1 Color System (Light Archival Slate Ramp + Single Accent)
 
-| Token | Hex / Value | Role & Usage | Contrast Check |
-| :--- | :--- | :--- | :--- |
-| `--bg-canvas` | `#F7F8FA` | App shell backdrop, right sources rail | — |
-| `--bg-rail` | `#F1F3F6` | Left history rail, auth context pane, user message fill | — |
-| `--bg-surface` | `#FFFFFF` | Primary reading/conversation surface, inputs, citation cards | — |
-| `--bg-subtle` | `#EAECEF` | Hover state on rail items, `PDF` file tag background | — |
-| `--bg-active` | `#E4EEF1` | Active conversation row fill, active tab surface | — |
-| `--border-hairline` | `#E2E6EC` | Structural `1px` dividers (panels, rows, top bar) | — |
-| `--border-control` | `#CFD6E0` | Input and secondary button resting borders | — |
-| `--border-strong` | `#9AA5B4` | Input/button hover border | — |
-| `--ink-primary` | `#11161D` | Headings, body prose, primary labels, button text on light | `17.3:1` on `#FFFFFF` |
-| `--ink-secondary` | `#475261` | Subtitles, citations excerpt prose, secondary button text | `7.5:1` on `#FFFFFF` |
-| `--ink-muted` | `#647081` | Timestamps, counts, placeholders, disclaimers, icons | `4.8:1` on `#FFFFFF` |
-| `--accent` | `#0F5C6E` | Primary actions (`Sign in`, `Create account`, `Ask`, `Upload PDF`), active citation marker, focus ring base | `7.4:1` (`#FFFFFF` text) |
-| `--accent-hover` | `#0B4857` | Primary button hover | `9.6:1` (`#FFFFFF` text) |
-| `--accent-tint` | `#EAF3F5` | Focus ring halo (`rgba(15, 92, 110, 0.14)`), selected citation badge | — |
-| `--status-ready-fg` | `#157347` | Document `Ready` label & dot | `5.6:1` on `#FFFFFF` |
-| `--status-ready-bg` | `#EAF5EF` | Optional subtle ready dot halo | — |
-| `--status-proc-fg` | `#9A6700` | Document `Processing` label & dot | `4.6:1` on `#FFFFFF` |
-| `--status-proc-bg` | `#FEF7E6` | Processing status banner fill | — |
-| `--status-err-fg` | `#B42318` | Error text, destructive `Delete` hover/confirm text | `6.1:1` on `#FFFFFF` |
-| `--status-err-bg` | `#FEF3F2` | Inline error alert fill (`border: 1px solid #FECDCA`) | — |
+| Token               | Hex / Value | Role & Usage                                                                                                | Contrast Check           |
+| :------------------ | :---------- | :---------------------------------------------------------------------------------------------------------- | :----------------------- |
+| `--bg-canvas`       | `#F7F8FA`   | App shell backdrop, right sources rail                                                                      | —                        |
+| `--bg-rail`         | `#F1F3F6`   | Left history rail, auth context pane, user message fill                                                     | —                        |
+| `--bg-surface`      | `#FFFFFF`   | Primary reading/conversation surface, inputs, citation cards                                                | —                        |
+| `--bg-subtle`       | `#EAECEF`   | Hover state on rail items, `PDF` file tag background                                                        | —                        |
+| `--bg-active`       | `#E4EEF1`   | Active conversation row fill, active tab surface                                                            | —                        |
+| `--border-hairline` | `#E2E6EC`   | Structural `1px` dividers (panels, rows, top bar)                                                           | —                        |
+| `--border-control`  | `#CFD6E0`   | Input and secondary button resting borders                                                                  | —                        |
+| `--border-strong`   | `#9AA5B4`   | Input/button hover border                                                                                   | —                        |
+| `--ink-primary`     | `#11161D`   | Headings, body prose, primary labels, button text on light                                                  | `17.3:1` on `#FFFFFF`    |
+| `--ink-secondary`   | `#475261`   | Subtitles, citations excerpt prose, secondary button text                                                   | `7.5:1` on `#FFFFFF`     |
+| `--ink-muted`       | `#647081`   | Timestamps, counts, placeholders, disclaimers, icons                                                        | `4.8:1` on `#FFFFFF`     |
+| `--accent`          | `#0F5C6E`   | Primary actions (`Sign in`, `Create account`, `Ask`, `Upload PDF`), active citation marker, focus ring base | `7.4:1` (`#FFFFFF` text) |
+| `--accent-hover`    | `#0B4857`   | Primary button hover                                                                                        | `9.6:1` (`#FFFFFF` text) |
+| `--accent-tint`     | `#EAF3F5`   | Focus ring halo (`rgba(15, 92, 110, 0.14)`), selected citation badge                                        | —                        |
+| `--status-ready-fg` | `#157347`   | Document `Ready` label & dot                                                                                | `5.6:1` on `#FFFFFF`     |
+| `--status-ready-bg` | `#EAF5EF`   | Optional subtle ready dot halo                                                                              | —                        |
+| `--status-proc-fg`  | `#9A6700`   | Document `Processing` label & dot                                                                           | `4.6:1` on `#FFFFFF`     |
+| `--status-proc-bg`  | `#FEF7E6`   | Processing status banner fill                                                                               | —                        |
+| `--status-err-fg`   | `#B42318`   | Error text, destructive `Delete` hover/confirm text                                                         | `6.1:1` on `#FFFFFF`     |
+| `--status-err-bg`   | `#FEF3F2`   | Inline error alert fill (`border: 1px solid #FECDCA`)                                                       | —                        |
 
 ### 3.2 Typography
 
 Load via `next/font/google` in `web/app/layout.tsx` (replacing `@import url(...)` in `globals.css` so fonts self-host cleanly without render-blocking CSS imports):
+
 - `--font-sans`: `IBM Plex Sans` (weights `400`, `500`, `600`) — UI chrome, forms, chat messages, citation prose.
 - `--font-mono`: `IBM Plex Mono` (weights `400`, `500`) — page numbers (`p. 4`), document counts, file status metadata, keyboard hints.
 
-| Role | Size / Line-Height | Weight | Tracking | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| Brand wordmark | `15px` / `1` | `600` | `-0.01em` | Wordmark `ViralLens` beside `24x24` SVG mark |
-| Auth / Page title | `24px` / `1.25` | `600` | `-0.02em` | Sentence case, never oversized |
-| Section heading | `15px` / `1.35` | `600` | `-0.01em` | Panel and drawer headers |
-| Answer prose | `15px` / `1.65` | `400` | `0` | Max width `68ch`, crisp paragraph spacing `12px` |
-| Body / Nav / Inputs | `14px` / `1.45` | `400`–`500` | `0` | Inputs `14px` (`16px` on mobile `<768px` to prevent iOS zoom) |
-| Secondary / Helper | `13px` / `1.45` | `400` | `0` | Form hints, disclaimers, inline actions |
-| Meta / Counts / Page tags | `12px` / `1.35` | `400`–`500` | `0.01em` | `IBM Plex Mono` with `font-variant-numeric: tabular-nums` |
+| Role                      | Size / Line-Height | Weight      | Tracking  | Notes                                                         |
+| :------------------------ | :----------------- | :---------- | :-------- | :------------------------------------------------------------ |
+| Brand wordmark            | `15px` / `1`       | `600`       | `-0.01em` | Wordmark `ViralLens` beside `24x24` SVG mark                  |
+| Auth / Page title         | `24px` / `1.25`    | `600`       | `-0.02em` | Sentence case, never oversized                                |
+| Section heading           | `15px` / `1.35`    | `600`       | `-0.01em` | Panel and drawer headers                                      |
+| Answer prose              | `15px` / `1.65`    | `400`       | `0`       | Max width `68ch`, crisp paragraph spacing `12px`              |
+| Body / Nav / Inputs       | `14px` / `1.45`    | `400`–`500` | `0`       | Inputs `14px` (`16px` on mobile `<768px` to prevent iOS zoom) |
+| Secondary / Helper        | `13px` / `1.45`    | `400`       | `0`       | Form hints, disclaimers, inline actions                       |
+| Meta / Counts / Page tags | `12px` / `1.35`    | `400`–`500` | `0.01em`  | `IBM Plex Mono` with `font-variant-numeric: tabular-nums`     |
 
 **Typography Rules:** Sentence case everywhere (no `ALL-CAPS` tracked eyebrows). No italicized emphasis. No trailing periods on headings, labels, or buttons.
 
@@ -106,6 +108,7 @@ Load via `next/font/google` in `web/app/layout.tsx` (replacing `@import url(...)
 Unifies login and registration into a full-viewport (`min-height: 100dvh`) balanced two-column layout on desktop (`>= 960px`), eliminating the truncated green panel and the floating rounded card in a void.
 
 #### Desktop Layout (`>= 960px`)
+
 ```text
 +----------------------------------+------------------------------------+
 |  #F1F3F6 (46% width, 100dvh)     |  #FFFFFF (54% width, 100dvh)       |
@@ -149,6 +152,7 @@ Unifies login and registration into a full-viewport (`min-height: 100dvh`) balan
     - Inline error banner (`role="alert"`, `--status-err-bg` / `--status-err-fg`) renders above the submit button with API errors (`Invalid email or password`, `Account already exists`, network error).
 
 #### Auth Mobile (`<= 959px`)
+
 - Stack vertically on `#FFFFFF`: compact header (`height: 56px`, `padding: 0 20px`, `border-bottom: 1px solid #E2E6EC`) containing `[Mark] ViralLens` and a subtle tagline (`12px`), hiding the desktop preview block so the form starts immediately at `y ≈ 80px` above the fold. Form inputs use `16px` font-size (`44px` height) to avoid iOS zoom and guarantee touch targets.
 
 ---
@@ -179,6 +183,7 @@ Replaces the cramped two-card column with a **full-viewport 3-pane workspace (`h
 ```
 
 #### Left Rail (`260px`, `#F1F3F6`, `border-right: 1px solid #E2E6EC`, `display: flex; flex-direction: column`)
+
 1. **Top Brand Row (`height: 52px`, `padding: 0 16px`, `border-bottom: 1px solid #E2E6EC`):** `[Mark] ViralLens`.
 2. **Primary Rail Action (`padding: 12px`):** Full-width `New conversation` button (`height: 36px`, `#FFFFFF` fill, `1px solid #CFD6E0`, `Plus` icon `16px`). Resets `conversationId` to `''` and clears active messages so the user can start a fresh thread cleanly.
 3. **Conversation History (`flex: 1; overflow-y: auto; padding: 8px 12px`):**
@@ -193,6 +198,7 @@ Replaces the cramped two-card column with a **full-viewport 3-pane workspace (`h
    - Single-row **`Sign out`** button (`width: 100%`, `height: 34px`, `LogOut` icon `16px`, left-aligned secondary style) calling `POST /api/auth/logout` and navigating to `/`.
 
 #### Center Pane: Conversation Experience (`#FFFFFF`, `display: flex; flex-direction: column; min-width: 0`)
+
 1. **Top Header (`height: 52px`, `padding: 0 24px`, `border-bottom: 1px solid #E2E6EC`, `display: flex; align-items: center; justify-content: space-between`):**
    - Left: Active conversation title (or `"New conversation"`), `15px`, `600`, truncated cleanly.
    - Right: Quiet monospace readiness indicator (`"1 ready document"` / `"0 ready documents"` — properly singular/plural, never `"1 documents"`), plus on `< 1100px` viewports a `Sources` drawer/tab toggle button.
@@ -226,6 +232,7 @@ Replaces the cramped two-card column with a **full-viewport 3-pane workspace (`h
    - Bottom row inside composer: left helper (`12px`, `--ink-muted`: `"Enter to send · Shift+Enter for new line"`), right primary `#0F5C6E` submit button (`Ask`, `height: 32px`, `padding: 0 14px`, `border-radius: 6px`, `ArrowUp` or `Send` icon `14px`, disabled `#CFD6E0`).
 
 #### Right Rail: Document Library (`320px`, `#F7F8FA`, `border-left: 1px solid #E2E6EC`, `display: flex; flex-direction: column`)
+
 1. **Header (`height: 52px`, `padding: 0 16px`, `border-bottom: 1px solid #E2E6EC`, `display: flex; align-items: center; justify-content: space-between`):**
    - Title: `Library` + subtle mono count (`"1 file"` / `"3 files"`, never `"1 documents"`).
    - Action: Compact secondary/primary `Upload PDF` button (`height: 30px`, `padding: 0 10px`, `#0F5C6E` text `#FFFFFF`, `Upload` icon `14px`).
@@ -263,6 +270,7 @@ Replaces the cramped two-card column with a **full-viewport 3-pane workspace (`h
 ## 5. Component Behavior & Interaction States Checklist
 
 Every interactive element must implement explicit resting, hover, active (`transform: scale(0.98)` on buttons only), focus-visible (`outline: 2px solid #0F5C6E; outline-offset: 2px` or `0 0 0 3px rgba(15, 92, 110, 0.14)`), and disabled (`opacity: 0.5; cursor: not-allowed`) states:
+
 - **Auth inputs & forms:** Explicit `id`, `name`, `autoComplete`, inline password visibility toggle, `minLength={10}` guidance in registration mode, `aria-live="polite"` error banner.
 - **Session handling:** If `GET /api/documents` or `GET /api/conversations` returns `401`, redirect cleanly to `/` instead of rendering an empty authenticated shell silently. Add `Sign out` calling `POST /api/auth/logout`.
 - **Upload & Replace:** Disable upload/replace triggers while a file upload is in flight, show `"Uploading..."` feedback, validate `.pdf` / `20 MB` client-side before `POST`, and poll `GET /api/documents` while any document is `processing`.
@@ -274,6 +282,7 @@ Every interactive element must implement explicit resting, hover, active (`trans
 ## 6. Final Production Implementation Notes (2026-12-12)
 
 The final UI polish preserves the optical-bracket identity and restrained single-accent grammar while refining surface tokens and workflows:
+
 - **Theme System (`web/app/theme.tsx`, `web/app/layout.tsx`, `web/app/globals.css`):** Light (`#f7f6f2` warm-stone canvas, `#efeee9` rail, `#ffffff` surface, `#0f5c6e` accent), Dark (`#161719` canvas, `#1c1d20` rail, `#212327` charcoal surface, `#3d95a8` accent), and System (`prefers-color-scheme`) modes persisted in `localStorage` (`vl_theme`) with a synchronous `<head>` init script preventing FOUC or hydration mismatch.
 - **Collapsible 3-Pane Shell & Overflow Safety:** Independent scrollbars for history, chat thread (with scroll-to-bottom control), and document library; both sidebars collapse cleanly on desktop (`1440px` expands main reading pane), tablet (`768px`) converts Library into a slide-over drawer, and mobile (`390px` / `320px`) uses stacked navigation with `min-height: 46px` on the composer textarea under `480px` so wrapped placeholders never clip.
 - **Chat Thread & Markdown UX:** Removed `"You"` / `"ViralLens"` message headers; added empty-thread suggested questions (hidden when no ready PDFs), generating indicator, message copy, inline question edit + answer regenerate (`truncateFrom`), conversation search + inline rename, safe zero-HTML Markdown rendering (headings, lists, tables, blockquotes, inline/fenced code, safe links, clustered inline citations), auto-resizing textarea, `ArrowUp` send control, `Paperclip` attachment button, and explicit Gemini / Groq provider selection with consent-based 429 fallback.

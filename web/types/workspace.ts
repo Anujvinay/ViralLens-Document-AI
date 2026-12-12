@@ -14,8 +14,7 @@ export interface ResolvedCitation extends Citation {
 }
 
 export type AnswerSegment =
-  | { type: 'text'; text: string }
-  | { type: 'cite'; index: number; citation: ResolvedCitation };
+  { type: 'text'; text: string } | { type: 'cite'; index: number; citation: ResolvedCitation };
 
 export interface Doc {
   _id: string;

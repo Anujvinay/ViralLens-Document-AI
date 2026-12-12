@@ -41,7 +41,13 @@ export function ThemeCycleButton({
   const label = `Theme: ${mode} (switch to ${next})`;
 
   return (
-    <button type="button" className="icon-button theme-cycle" aria-label={label} title={label} onClick={() => setMode(next)}>
+    <button
+      type="button"
+      className="icon-button theme-cycle"
+      aria-label={label}
+      title={label}
+      onClick={() => setMode(next)}
+    >
       {mode === 'system' ? (
         <Monitor size={16} strokeWidth={1.5} />
       ) : resolved === 'dark' ? (

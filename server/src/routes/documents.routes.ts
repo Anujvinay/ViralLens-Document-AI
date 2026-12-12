@@ -11,7 +11,11 @@ documentsRouter.param('id', validateObjectIdParam);
 documentsRouter.use(requireAuth);
 
 documentsRouter.get('/', async (req, res) => {
-  res.json(await Document.find({ userId: req.userId, status: { $ne: 'deleted' } }).sort({ updatedAt: -1 }).lean());
+  res.json(
+    await Document.find({ userId: req.userId, status: { $ne: 'deleted' } })
+      .sort({ updatedAt: -1 })
+      .lean()
+  );
 });
 
 documentsRouter.get('/:id', async (req, res) => {
@@ -62,7 +66,9 @@ documentsRouter.post('/:id/versions', async (req, res, next) => {
       res.status(409).json({ error: 'Document is unavailable or already processing' });
       return;
     }
-    const previous = await Version.findOne({ documentId: doc._id, userId: req.userId }).sort({ version: -1 }).select('version');
+    const previous = await Version.findOne({ documentId: doc._id, userId: req.userId })
+      .sort({ version: -1 })
+      .select('version');
     const version = await Version.create({
       documentId: doc.id,
       userId: req.userId,

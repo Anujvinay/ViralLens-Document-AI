@@ -23,7 +23,14 @@ import {
   sendChatMessage,
   uploadPdf
 } from '../../services/api';
-import { isDocSelectable, type AiConfig, type AiProvider, type Conversation, type Doc, type Message } from '../../types/workspace';
+import {
+  isDocSelectable,
+  type AiConfig,
+  type AiProvider,
+  type Conversation,
+  type Doc,
+  type Message
+} from '../../types/workspace';
 
 export default function Workspace() {
   const theme = useThemeMode();
@@ -68,7 +75,10 @@ export default function Workspace() {
 
   const readyDocs = useMemo(() => docs.filter(d => d.status === 'ready'), [docs]);
   const readyCount = readyDocs.length;
-  const selectedReady = useMemo(() => docs.filter(d => isDocSelectable(d) && selected.includes(d._id)), [docs, selected]);
+  const selectedReady = useMemo(
+    () => docs.filter(d => isDocSelectable(d) && selected.includes(d._id)),
+    [docs, selected]
+  );
 
   const filteredConversations = useMemo(() => {
     const q = convSearch.trim().toLowerCase();
@@ -166,7 +176,9 @@ export default function Workspace() {
     maxSize: 20 * 1024 * 1024,
     onDropRejected: rej => {
       const code = rej[0]?.errors[0]?.code;
-      setError(code === 'file-too-large' ? 'PDF exceeds the 20 MB upload limit' : 'Only PDF files up to 20 MB are accepted');
+      setError(
+        code === 'file-too-large' ? 'PDF exceeds the 20 MB upload limit' : 'Only PDF files up to 20 MB are accepted'
+      );
     }
   });
 
@@ -313,7 +325,9 @@ export default function Workspace() {
   }
 
   const activeTitle = conversations.find(c => c._id === conversationId)?.title || 'New conversation';
-  const shellClass = ['workspace-shell', !leftOpen ? 'left-collapsed' : '', !rightOpen ? 'right-collapsed' : ''].filter(Boolean).join(' ');
+  const shellClass = ['workspace-shell', !leftOpen ? 'left-collapsed' : '', !rightOpen ? 'right-collapsed' : '']
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <main className={shellClass}>
@@ -363,7 +377,13 @@ export default function Workspace() {
       <section className="center-pane">
         <header className="workspace-top">
           <div className="top-left">
-            <button type="button" className="icon-button mobile-menu" aria-label="Open menu" title="Open menu" onClick={() => setDrawer(true)}>
+            <button
+              type="button"
+              className="icon-button mobile-menu"
+              aria-label="Open menu"
+              title="Open menu"
+              onClick={() => setDrawer(true)}
+            >
               <Menu size={18} />
             </button>
             <button
@@ -382,7 +402,11 @@ export default function Workspace() {
           <div className="top-right">
             <span className="mono ready-count">{readyCount} ready</span>
             <ThemeCycleButton mode={theme.mode} setMode={theme.setMode} resolved={theme.resolved} />
-            <button type="button" className="secondary-button tablet-library-toggle" onClick={() => setLibraryDrawer(v => !v)}>
+            <button
+              type="button"
+              className="secondary-button tablet-library-toggle"
+              onClick={() => setLibraryDrawer(v => !v)}
+            >
               Library ({docs.length})
             </button>
             <button
@@ -396,10 +420,18 @@ export default function Workspace() {
               {rightOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
             </button>
             <div className="mobile-tabs">
-              <button type="button" className={mobileTab === 'chat' ? 'active' : ''} onClick={() => setMobileTab('chat')}>
+              <button
+                type="button"
+                className={mobileTab === 'chat' ? 'active' : ''}
+                onClick={() => setMobileTab('chat')}
+              >
                 Chat
               </button>
-              <button type="button" className={mobileTab === 'library' ? 'active' : ''} onClick={() => setMobileTab('library')}>
+              <button
+                type="button"
+                className={mobileTab === 'library' ? 'active' : ''}
+                onClick={() => setMobileTab('library')}
+              >
                 Library ({docs.length})
               </button>
             </div>
@@ -459,7 +491,9 @@ export default function Workspace() {
                     message={m}
                     idPrefix={`msg-${i}`}
                     busy={busy}
-                    canRegenerate={i === messages.length - 1 && i > 0 && messages[i - 1]?.role === 'user' && selectedReady.length > 0}
+                    canRegenerate={
+                      i === messages.length - 1 && i > 0 && messages[i - 1]?.role === 'user' && selectedReady.length > 0
+                    }
                     onRegenerate={() => void submitChat({ text: messages[i - 1].content, truncateFrom: i - 1 })}
                   />
                 )

@@ -170,14 +170,17 @@ function renderInline(
   keyPrefix: string
 ): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
-  const tokenRe = /(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*)|(?<![a-zA-Z0-9])_[^_\n]+_(?![a-zA-Z0-9])|\[[^\]\n]+\]\([^)\n]+\))/g;
+  const tokenRe =
+    /(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*)|(?<![a-zA-Z0-9])_[^_\n]+_(?![a-zA-Z0-9])|\[[^\]\n]+\]\([^)\n]+\))/g;
   let last = 0;
   let match: RegExpExecArray | null;
   let k = 0;
 
   while ((match = tokenRe.exec(text)) !== null) {
     if (match.index > last) {
-      nodes.push(...renderTextWithCitations(text.slice(last, match.index), byIndex, renderCite, `${keyPrefix}-p-${k++}`));
+      nodes.push(
+        ...renderTextWithCitations(text.slice(last, match.index), byIndex, renderCite, `${keyPrefix}-p-${k++}`)
+      );
     }
     const tok = match[0];
     if (tok.startsWith('`')) {
@@ -188,11 +191,15 @@ function renderInline(
       );
     } else if (tok.startsWith('**')) {
       nodes.push(
-        <strong key={`${keyPrefix}-b-${k++}`}>{renderTextWithCitations(tok.slice(2, -2), byIndex, renderCite, `${keyPrefix}-bi-${k}`)}</strong>
+        <strong key={`${keyPrefix}-b-${k++}`}>
+          {renderTextWithCitations(tok.slice(2, -2), byIndex, renderCite, `${keyPrefix}-bi-${k}`)}
+        </strong>
       );
     } else if (tok.startsWith('*') || tok.startsWith('_')) {
       nodes.push(
-        <em key={`${keyPrefix}-em-${k++}`}>{renderTextWithCitations(tok.slice(1, -1), byIndex, renderCite, `${keyPrefix}-ei-${k}`)}</em>
+        <em key={`${keyPrefix}-em-${k++}`}>
+          {renderTextWithCitations(tok.slice(1, -1), byIndex, renderCite, `${keyPrefix}-ei-${k}`)}
+        </em>
       );
     } else if (tok.startsWith('[')) {
       const lm = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(tok);
@@ -276,7 +283,9 @@ export function SafeMarkdown({
                   {block.rows.map((row, ri) => (
                     <tr key={`${kp}-tr-${ri}`}>
                       {block.headers.map((_, ci) => (
-                        <td key={`${kp}-td-${ri}-${ci}`}>{renderInline(row[ci] || '', byIndex, renderCite, `${kp}-td-${ri}-${ci}`)}</td>
+                        <td key={`${kp}-td-${ri}-${ci}`}>
+                          {renderInline(row[ci] || '', byIndex, renderCite, `${kp}-td-${ri}-${ci}`)}
+                        </td>
                       ))}
                     </tr>
                   ))}

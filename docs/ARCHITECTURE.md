@@ -5,6 +5,7 @@ ViralLens is a two-process TypeScript application: a Next.js App Router client (
 ## Data ownership and versioning
 
 Every resource query filters by the authenticated `userId`. Uploaded files pass magic-byte signature validation (`%PDF-`), size limits (`MAX_UPLOAD_MB`), and Zod parameter checks before ingestion begins. Each upload or replacement creates a separate immutable version record:
+
 1. Initial processing extracts page-aware text, splits pages into bounded overlapping chunks, embeds chunks with Gemini (`gemini-embedding-001`, `3072` dimensions), and stores them under the pending `versionId`.
 2. During replacement, the prior active version remains searchable until the new version finishes indexing. Activation updates `activeVersionId` atomically and removes retired chunks.
 3. Deleting a document deletes the document, its versions, and its chunks for that user, making cited pages unavailable on future requests.

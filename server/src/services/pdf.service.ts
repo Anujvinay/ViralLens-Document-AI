@@ -16,7 +16,11 @@ export function extractPdfPageText(items: PdfTextItem[]): string {
   if (!valid.length) return '';
 
   const positioned = valid.filter(
-    i => Array.isArray(i.transform) && i.transform.length >= 6 && Number.isFinite(i.transform[4]) && Number.isFinite(i.transform[5])
+    i =>
+      Array.isArray(i.transform) &&
+      i.transform.length >= 6 &&
+      Number.isFinite(i.transform[4]) &&
+      Number.isFinite(i.transform[5])
   );
   if (positioned.length < valid.length * 0.5) {
     return valid.map(i => i.str || '').join(' ');

@@ -66,7 +66,13 @@ export function DocumentLibrary({
           <Upload size={14} />
           Upload PDF
         </button>
-        <button type="button" className="icon-button tablet-close" aria-label="Close library" title="Close library" onClick={onCloseDrawer}>
+        <button
+          type="button"
+          className="icon-button tablet-close"
+          aria-label="Close library"
+          title="Close library"
+          onClick={onCloseDrawer}
+        >
           <X size={16} />
         </button>
       </header>

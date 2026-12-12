@@ -9,6 +9,8 @@
     "build:api": "tsc -p server/tsconfig.json",
     "build:web": "next build web",
     "lint": "eslint web server/src tests --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest run",
     "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
   },

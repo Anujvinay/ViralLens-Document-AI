@@ -17,15 +17,15 @@
 
 ## 2. Regression & Verification Results
 
-| Check | Target | Result | Evidence / Scope |
-| :--- | :--- | :--- | :--- |
-| Typecheck | `npm run typecheck` | Pass | `tsc -p server/tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit` exited `0` |
-| Lint | `npm run lint` | Pass | ESLint 9 (`--max-warnings=0`) exited `0` |
-| Unit tests | `npm test -- --run --pool=threads --poolOptions.threads.singleThread=true` | Pass (2/2) | `server/src/rag.test.ts` passed (`chunkPages` overlap + untrusted instruction preservation) |
-| RAG isolation | `API_URL=http://localhost:5000 node scripts/rag-integration.mjs` | Pass | Passed `unauthorized:ok`, `two-pdf-ingestion:ok`, `cross-user-scope:ok`, `scoped-rag-followup-history:ok`, `replacement-stale-evidence:ok`, `deletion-scope:ok` against rebuilt Docker API |
-| Security RAG | `API_URL=http://localhost:5000 node scripts/security-integration.mjs` | Pass | Passed `document-prompt-injection-grounded-citation:ok` and `insufficient-evidence:ok` against rebuilt Docker API |
-| Cross-user conv + 24-msg scroll | Scratch Playwright + API harness against `localhost:3000` / `localhost:5000` | Partial Fail | Cross-user `GET`/`DELETE` conv returned `404`; 24-msg scroll (`topBefore=0`, `topAfter=0`, `scrollGap=0`) passed, but caught `500` on invalid ObjectIds / non-PDF MIME and `390px` header overflow |
-| Browser visual audit | `http://localhost:3000` & `/workspace` (`1440x900`, `768x900`, `390x844`) | Partial Fail | Desktop auth/workspace/citations and `768x900` have `scrollWidth <= innerWidth`, but live `POST /api/chat` hit one `500` (orphan empty conversation), `/favicon.ico` returned `404`, and `390x844` header overflowed on long titles |
+| Check                           | Target                                                                       | Result       | Evidence / Scope                                                                                                                                                                                                                    |
+| :------------------------------ | :--------------------------------------------------------------------------- | :----------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Typecheck                       | `npm run typecheck`                                                          | Pass         | `tsc -p server/tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit` exited `0`                                                                                                                                              |
+| Lint                            | `npm run lint`                                                               | Pass         | ESLint 9 (`--max-warnings=0`) exited `0`                                                                                                                                                                                            |
+| Unit tests                      | `npm test -- --run --pool=threads --poolOptions.threads.singleThread=true`   | Pass (2/2)   | `server/src/rag.test.ts` passed (`chunkPages` overlap + untrusted instruction preservation)                                                                                                                                         |
+| RAG isolation                   | `API_URL=http://localhost:5000 node scripts/rag-integration.mjs`             | Pass         | Passed `unauthorized:ok`, `two-pdf-ingestion:ok`, `cross-user-scope:ok`, `scoped-rag-followup-history:ok`, `replacement-stale-evidence:ok`, `deletion-scope:ok` against rebuilt Docker API                                          |
+| Security RAG                    | `API_URL=http://localhost:5000 node scripts/security-integration.mjs`        | Pass         | Passed `document-prompt-injection-grounded-citation:ok` and `insufficient-evidence:ok` against rebuilt Docker API                                                                                                                   |
+| Cross-user conv + 24-msg scroll | Scratch Playwright + API harness against `localhost:3000` / `localhost:5000` | Partial Fail | Cross-user `GET`/`DELETE` conv returned `404`; 24-msg scroll (`topBefore=0`, `topAfter=0`, `scrollGap=0`) passed, but caught `500` on invalid ObjectIds / non-PDF MIME and `390px` header overflow                                  |
+| Browser visual audit            | `http://localhost:3000` & `/workspace` (`1440x900`, `768x900`, `390x844`)    | Partial Fail | Desktop auth/workspace/citations and `768x900` have `scrollWidth <= innerWidth`, but live `POST /api/chat` hit one `500` (orphan empty conversation), `/favicon.ico` returned `404`, and `390x844` header overflowed on long titles |
 
 ---
 
@@ -84,7 +84,7 @@
 
 ## 4. Assignment Compliance & Feature Status
 
-- **Core `ASSIGNMENT.pdf` Requirements:** Met across the full stack (from-scratch Next.js + Express + TypeScript RAG, user auth, private per-user data/vector scoping, page-level citations, version replacement retiring old chunks, deletion cleanup, single-command `docker compose up --build`, `README.md`, `AI_USAGE.md`). *(Note: the assignment's demo video deliverable is external to the repository and not assessed.)*
+- **Core `ASSIGNMENT.pdf` Requirements:** Met across the full stack (from-scratch Next.js + Express + TypeScript RAG, user auth, private per-user data/vector scoping, page-level citations, version replacement retiring old chunks, deletion cleanup, single-command `docker compose up --build`, `README.md`, `AI_USAGE.md`). _(Note: the assignment's demo video deliverable is external to the repository and not assessed.)_
 - **Implemented Advanced Features:**
   - `DESIGN.md` full visual overhaul (mineral-slate / petrol-teal palette, `IBM Plex Sans`/`Mono`, 3-pane desktop & responsive tablet/mobile layouts, optical mark, expandable left-ruled citations).
   - Conversation-scoped document selection (`documentIds` stored in MongoDB, validated per request, checkboxes + `Select all` / `Deselect all`, scope bar in composer, restored on conversation switch).

@@ -52,7 +52,13 @@ export function ConversationSidebar({
       <div className="rail-brand">
         <BrandMark />
         <span>ViralLens</span>
-        <button type="button" className="icon-button mobile-close" onClick={onCloseDrawer} aria-label="Close menu" title="Close menu">
+        <button
+          type="button"
+          className="icon-button mobile-close"
+          onClick={onCloseDrawer}
+          aria-label="Close menu"
+          title="Close menu"
+        >
           <X size={16} />
         </button>
       </div>
@@ -84,7 +90,10 @@ export function ConversationSidebar({
           <p className="empty-history">{searchQuery ? 'No matching conversations.' : 'No conversations yet.'}</p>
         ) : (
           conversations.map(c => (
-            <div className={c._id === activeConversationId ? 'conversation-row active' : 'conversation-row'} key={c._id}>
+            <div
+              className={c._id === activeConversationId ? 'conversation-row active' : 'conversation-row'}
+              key={c._id}
+            >
               {renamingId === c._id ? (
                 <form
                   className="rename-form"

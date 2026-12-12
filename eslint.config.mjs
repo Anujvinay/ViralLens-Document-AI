@@ -5,7 +5,14 @@ const compat = new FlatCompat({ baseDirectory: import.meta.dirname });
 
 export default [
   {
-    ignores: ['**/.next/**', '**/dist/**', '**/node_modules/**', '.agents/**', 'web/next-env.d.ts', 'web/tsconfig.tsbuildinfo']
+    ignores: [
+      '**/.next/**',
+      '**/dist/**',
+      '**/node_modules/**',
+      '.agents/**',
+      'web/next-env.d.ts',
+      'web/tsconfig.tsbuildinfo'
+    ]
   },
   js.configs.recommended,
   ...compat.extends('next/core-web-vitals'),

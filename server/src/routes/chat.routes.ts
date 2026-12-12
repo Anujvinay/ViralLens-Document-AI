@@ -37,7 +37,9 @@ chatRouter.post('/chat', async (req, res, next) => {
       return;
     }
 
-    const conversation = q.conversationId ? await Conversation.findOne({ _id: q.conversationId, userId: req.userId }) : null;
+    const conversation = q.conversationId
+      ? await Conversation.findOne({ _id: q.conversationId, userId: req.userId })
+      : null;
     if (q.conversationId && !conversation) {
       res.status(404).json({ error: 'Conversation not found' });
       return;
@@ -62,7 +64,9 @@ chatRouter.post('/chat', async (req, res, next) => {
     }
 
     const allMessages = conversation
-      ? await Message.find({ conversationId: conversation._id, userId: req.userId }).sort({ createdAt: 1, _id: 1 }).lean()
+      ? await Message.find({ conversationId: conversation._id, userId: req.userId })
+          .sort({ createdAt: 1, _id: 1 })
+          .lean()
       : [];
     if (q.truncateFrom !== undefined && q.truncateFrom > allMessages.length) {
       res.status(400).json({ error: 'Invalid message index for edit or regeneration' });
@@ -70,7 +74,9 @@ chatRouter.post('/chat', async (req, res, next) => {
     }
 
     const prior = q.truncateFrom !== undefined ? allMessages.slice(0, q.truncateFrom) : allMessages;
-    const previous = filterRelevantHistory(prior.map(m => ({ role: String(m.role), content: String(m.content) }))).slice(-6);
+    const previous = filterRelevantHistory(
+      prior.map(m => ({ role: String(m.role), content: String(m.content) }))
+    ).slice(-6);
     const searchText = buildRetrievalQuery(q.question, previous);
 
     // Pin active version IDs before retrieval and verify they remain unchanged through persistence.
@@ -92,7 +98,8 @@ chatRouter.post('/chat', async (req, res, next) => {
     }
 
     const deterministicTitle = quick !== null ? 'New conversation' : q.question.trim().slice(0, 80);
-    const shouldSetTitle = !conversation || (quick === null && (conversation.title === 'New conversation' || q.truncateFrom === 0));
+    const shouldSetTitle =
+      !conversation || (quick === null && (conversation.title === 'New conversation' || q.truncateFrom === 0));
     const effectiveTitle = shouldSetTitle ? deterministicTitle : conversation?.title || deterministicTitle;
     const dropIds = q.truncateFrom !== undefined ? allMessages.slice(q.truncateFrom).map(m => m._id) : [];
 
@@ -100,7 +107,13 @@ chatRouter.post('/chat', async (req, res, next) => {
     let savedId = '';
     try {
       await session.withTransaction(async () => {
-        const c = conversation || (await Conversation.create([{ userId: req.userId, title: deterministicTitle, documentIds: requested }], { session }))[0];
+        const c =
+          conversation ||
+          (
+            await Conversation.create([{ userId: req.userId, title: deterministicTitle, documentIds: requested }], {
+              session
+            })
+          )[0];
         savedId = String(c._id);
         if (dropIds.length) {
           await Message.deleteMany({ _id: { $in: dropIds }, userId: req.userId, conversationId: c._id }, { session });
@@ -108,14 +121,25 @@ chatRouter.post('/chat', async (req, res, next) => {
         if (conversation && (q.documentIds || shouldSetTitle)) {
           await Conversation.updateOne(
             { _id: c._id, userId: req.userId },
-            { $set: { ...(q.documentIds ? { documentIds: requested } : {}), ...(shouldSetTitle ? { title: effectiveTitle } : {}) } },
+            {
+              $set: {
+                ...(q.documentIds ? { documentIds: requested } : {}),
+                ...(shouldSetTitle ? { title: effectiveTitle } : {})
+              }
+            },
             { session }
           );
         }
         await Message.create(
           [
             { userId: req.userId, conversationId: c._id, role: 'user', content: q.question },
-            { userId: req.userId, conversationId: c._id, role: 'assistant', content: result.answer, citations: result.citations }
+            {
+              userId: req.userId,
+              conversationId: c._id,
+              role: 'assistant',
+              content: result.answer,
+              citations: result.citations
+            }
           ],
           { session, ordered: true }
         );
@@ -167,7 +191,9 @@ chatRouter.get('/conversations/:id/messages', async (req, res) => {
     res.status(404).json({ error: 'Conversation not found' });
     return;
   }
-  res.json(await Message.find({ conversationId: req.params.id, userId: req.userId }).sort({ createdAt: 1, _id: 1 }).lean());
+  res.json(
+    await Message.find({ conversationId: req.params.id, userId: req.userId }).sort({ createdAt: 1, _id: 1 }).lean()
+  );
 });
 
 chatRouter.delete('/conversations/:id', async (req, res) => {

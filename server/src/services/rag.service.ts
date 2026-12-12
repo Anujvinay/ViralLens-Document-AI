@@ -5,7 +5,8 @@ import { ProviderError } from '../middleware/security.js';
 import { Chunk, Document } from '../models/index.js';
 import type { AiProvider, ChatHistoryTurn, Evidence, VectorChunkRow } from '../types/domain.js';
 
-export const toObjectId = (id: string): Types.ObjectId => new (Types.ObjectId as unknown as new (hex: string) => Types.ObjectId)(id);
+export const toObjectId = (id: string): Types.ObjectId =>
+  new (Types.ObjectId as unknown as new (hex: string) => Types.ObjectId)(id);
 
 const ai = new GoogleGenerativeAI(env.GEMINI_API_KEY);
 
@@ -14,14 +15,56 @@ export const IDENTITY_REPLY = "I'm ViralLens, your AI document assistant.";
 export const CAPABILITY_REPLY =
   'I can help you understand your uploaded documents, answer questions, compare information and provide supporting source citations.';
 
-const GREETING_RE = /^(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)|greetings)(?:\s+(?:there|virallens))?[!.,?]*$/i;
+const GREETING_RE =
+  /^(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)|greetings)(?:\s+(?:there|virallens))?[!.,?]*$/i;
 const IDENTITY_RE = /^(?:who\s+are\s+you|what(?:'s|\s+is)\s+your\s+name|tell\s+me\s+your\s+name)[!.,?]*$/i;
-const CAPABILITY_RE = /^(?:what\s+can\s+you\s+do|what\s+do\s+you\s+do|how\s+can\s+you\s+help(?:\s+me)?|what\s+are\s+your\s+capabilities|help)[!.,?]*$/i;
+const CAPABILITY_RE =
+  /^(?:what\s+can\s+you\s+do|what\s+do\s+you\s+do|how\s+can\s+you\s+help(?:\s+me)?|what\s+are\s+your\s+capabilities|help)[!.,?]*$/i;
 
 const STOPWORDS = new Set([
-  'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'did', 'do', 'does', 'for', 'from', 'how',
-  'in', 'is', 'it', 'its', 'me', 'of', 'on', 'or', 'please', 'tell', 'that', 'the', 'their', 'them',
-  'these', 'they', 'this', 'to', 'was', 'were', 'what', 'when', 'where', 'which', 'who', 'why', 'will', 'with'
+  'a',
+  'an',
+  'and',
+  'are',
+  'as',
+  'at',
+  'be',
+  'by',
+  'can',
+  'did',
+  'do',
+  'does',
+  'for',
+  'from',
+  'how',
+  'in',
+  'is',
+  'it',
+  'its',
+  'me',
+  'of',
+  'on',
+  'or',
+  'please',
+  'tell',
+  'that',
+  'the',
+  'their',
+  'them',
+  'these',
+  'they',
+  'this',
+  'to',
+  'was',
+  'were',
+  'what',
+  'when',
+  'where',
+  'which',
+  'who',
+  'why',
+  'will',
+  'with'
 ]);
 const FOLLOWUP_PRONOUN_RE =
   /\b(it|its|they|them|their|theirs|those|these|former|latter|above|same|there)\b|\b(?:this|that)\b(?!\s+(?:document|documents|file|files|pdf|pdfs|handbook|policy|section|table|page)\b)/i;
@@ -91,7 +134,10 @@ export function buildRetrievalQuery(question: string, history: ChatHistoryTurn[]
   const clean = question.trim();
   if (!isContextualFollowUp(clean)) return clean;
   const usable = filterRelevantHistory(history);
-  const prevUser = [...usable].reverse().find(m => m.role === 'user')?.content?.trim();
+  const prevUser = [...usable]
+    .reverse()
+    .find(m => m.role === 'user')
+    ?.content?.trim();
   if (!prevUser || prevUser.toLowerCase() === clean.toLowerCase()) return clean;
   return `${clean} ${prevUser.slice(0, 220)}`;
 }
@@ -220,7 +266,11 @@ export async function answer(
 function tokenizeForSearch(text: string): string[] {
   return (text.toLowerCase().match(/[a-z0-9]+(?:[.%:-][a-z0-9]+)*/g) || [])
     .filter(t => t.length > 1 && !STOPWORDS.has(t))
-    .map(t => (t.length >= 4 && t.endsWith('s') && !t.endsWith('ss') && !t.endsWith('us') && !t.endsWith('is') && !/\d/.test(t) ? t.slice(0, -1) : t));
+    .map(t =>
+      t.length >= 4 && t.endsWith('s') && !t.endsWith('ss') && !t.endsWith('us') && !t.endsWith('is') && !/\d/.test(t)
+        ? t.slice(0, -1)
+        : t
+    );
 }
 
 /** Boosts exact query terms, bigrams, and identifier codes over pure semantic scores while balancing selected docs. */
@@ -261,7 +311,9 @@ export function rerankEvidence(queryText: string, candidates: Evidence[], limit 
     return { item, combined: base + termRatio * 0.14 + codeRatio * 0.22 + bigramBoost };
   });
 
-  scored.sort((a, b) => b.combined - a.combined || a.item.page - b.item.page || a.item.chunkId.localeCompare(b.item.chunkId));
+  scored.sort(
+    (a, b) => b.combined - a.combined || a.item.page - b.item.page || a.item.chunkId.localeCompare(b.item.chunkId)
+  );
   const distinctDocs = [...new Set(scored.map(s => s.item.documentId))];
   if (distinctDocs.length <= 1 || scored.length <= limit) {
     return scored.slice(0, limit).map(s => ({ ...s.item, score: s.combined }));
@@ -323,9 +375,20 @@ export async function vectorSearch(
     .lean();
 
   const valid = rows.flatMap(r => {
-    const doc = docs.find(d => String(d._id) === String(r.documentId) && String(d.activeVersionId) === String(r.versionId));
+    const doc = docs.find(
+      d => String(d._id) === String(r.documentId) && String(d.activeVersionId) === String(r.versionId)
+    );
     return doc
-      ? [{ chunkId: String(r._id), documentId: String(r.documentId), documentName: doc.title || 'Document', page: r.page, excerpt: r.text, score: r.score }]
+      ? [
+          {
+            chunkId: String(r._id),
+            documentId: String(r.documentId),
+            documentName: doc.title || 'Document',
+            page: r.page,
+            excerpt: r.text,
+            score: r.score
+          }
+        ]
       : [];
   });
   return rerankEvidence(queryText, valid, limit);
