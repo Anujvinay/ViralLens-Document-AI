@@ -1,0 +1,9 @@
+node_modules/
+.next/
+dist/
+.env
+ASSIGNMENT.pdf
+uploads/
+playwright-report/
+test-results/
+coverage/
