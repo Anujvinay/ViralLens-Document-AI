@@ -11,7 +11,7 @@ ViralLens is a PDF evidence workspace: upload multiple documents, select the doc
 
 The API listens on `http://localhost:5000`. Create the Atlas Vector Search index on the `chunks` collection using [`ATLAS_VECTOR_INDEX.json`](ATLAS_VECTOR_INDEX.json). The configured embedding dimensions must match the selected Gemini embedding model.
 
-The service validates document ownership and active versions on every chat request. Selected document IDs are stored with each conversation and enforced in Atlas Vector Search. Uploaded text and questions are sent to Gemini for embeddings and answers under Google's terms. The workspace discloses provider processing before upload; do not upload confidential material without approval to use that provider.
+The service validates document ownership and active versions on every chat request. Selected document IDs are stored with each conversation and enforced in Atlas Vector Search. Embeddings always use Gemini (`3072` dimensions). Answer generation uses `AI_PROVIDER` (`gemini` or `groq`); when `AI_PROVIDER=gemini` and `GROQ_API_KEY` is configured (`AI_FALLBACK_PROVIDER` not set to `none`), Groq is offered only on explicit per-request consent or explicit provider selection. The workspace discloses active provider processing before upload and in the composer; do not upload confidential material without approval to use those providers.
 
 For Docker, run `docker compose up --build`; the API health endpoint is `http://localhost:5000/health` and the web app is `http://localhost:3000`. IBM Plex fonts and their [license notice](web/fonts/NOTICE.md) are included locally so the image builds without Google Fonts access. Set `COOKIE_SECURE=true` when serving over HTTPS; local HTTP uses `false`.
 

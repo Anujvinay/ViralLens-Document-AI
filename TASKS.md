@@ -60,3 +60,11 @@
 - Final real `scripts/rag-integration.mjs` on Docker ingested two PDFs and rejected cross-user selection, but Gemini returned HTTP 429 during chat. The security suite rerun also encountered provider quota. The API now returns a clear 429 message. Full real RAG after the transaction fix and malicious-document behavior remain unverified until quota recovers.
 - Final post-fix `npm run lint`, `npm run typecheck`, 2/2 Vitest tests, and `npm run build` passed. The rebuilt Docker app passed browser registration, workspace access, logout, and login through `scripts/browser-smoke.mjs`.
 - Captured and inspected the final 390px long-title screenshot in ignored `artifacts/mobile-final.png`; header menu and tabs remain visible, title truncates, and the composer remains in view.
+
+## Groq answer provider and consent-based fallback on 2026-12-12
+
+- Verified Groq API connectivity via `/openai/v1/models` and free-tier `qwen/qwen3.8-27b` chat completion (`200`).
+- Added optional `groq` answer generation in `server/src/rag.ts` and `server/src/config.ts` while keeping Gemini `gemini-embedding-001` (`3072` dimensions) unchanged.
+- Added `GET /api/ai-config`, explicit `provider` selection (`gemini` or `groq`), and consent-based `allowFallback` retry on Gemini HTTP `429` in `server/src/index.ts` and `web/app/workspace/page.tsx`, plus updated provider privacy disclosures.
+- Verified `npm run typecheck`, `npm run lint` (`--max-warnings=0`), 5/5 Vitest tests in `server/src/rag.test.ts`, and `docker compose up -d --build`.
+- End-to-end Docker verification passed against `http://localhost:3000` and `http://localhost:5000`: `GET /api/ai-config` (`provider: gemini`, `fallbackAvailable: true`), explicit Groq chat with grounded `[1]` citation, Gemini `429` requiring consent before Groq fallback (`fallbackUsed: true`), and Playwright browser chat answer with citation.
