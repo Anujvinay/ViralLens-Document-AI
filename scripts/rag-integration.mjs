@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
 const base = process.env.API_URL || 'http://localhost:5000';
+const provider = process.env.CHAT_PROVIDER;
 const stamp = Date.now();
 const password = 'SyntheticTestPassword123!';
 const browser = await chromium.launch({headless:true});
@@ -25,7 +26,7 @@ function client() {
 }
 async function waitReady(request,id){for(let n=0;n<50;n++){const r=await request(`/api/documents/${id}`);if(r.data?.status==='ready')return;if(r.data?.status==='failed')throw new Error(`Processing failed for ${id}`);await new Promise(resolve=>setTimeout(resolve,1500));}throw new Error(`Ready timeout for ${id}`)}
 async function upload(request,name,buffer,id){const form=new FormData();form.append('file',new Blob([buffer],{type:'application/pdf'}),name);const r=await request(id?`/api/documents/${id}/versions`:'/api/documents','POST',form);assert.equal(r.status,202,JSON.stringify(r.data));return r.data.id}
-async function chat(request,question,documentIds,conversationId){const r=await request('/api/chat','POST',{question,documentIds,conversationId});assert.equal(r.status,200,JSON.stringify(r.data));return r.data}
+async function chat(request,question,documentIds,conversationId){const r=await request('/api/chat','POST',{question,documentIds,conversationId,...(provider?{provider}:{})});assert.equal(r.status,200,JSON.stringify(r.data));return r.data}
 try {
   const a=client(),b=client();clients.push(a,b);
   assert.equal((await a('/api/documents')).status,401);console.log('unauthorized:ok');

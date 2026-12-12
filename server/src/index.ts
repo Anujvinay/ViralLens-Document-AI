@@ -1,4 +1,4 @@
-import express from 'express'; import mongoose from 'mongoose'; import cors from 'cors'; import helmet from 'helmet'; import cookieParser from 'cookie-parser'; import rateLimit from 'express-rate-limit'; import Busboy from 'busboy'; import { z } from 'zod'; import { connectDatabase } from './db.js'; import { env } from './config.js'; import { User, Document, Version, Chunk, Message, Conversation } from './models.js'; import { hashPassword, verifyPassword, setAuth, requireAuth, cookieOptions } from './auth.js'; import { processPdf } from './ingest.js'; import { answer, embed, groqFallbackAvailable, ProviderError, safeVersionIds, vectorSearch } from './rag.js';
+import express from 'express'; import mongoose from 'mongoose'; import cors from 'cors'; import helmet from 'helmet'; import cookieParser from 'cookie-parser'; import rateLimit from 'express-rate-limit'; import Busboy from 'busboy'; import { z } from 'zod'; import { connectDatabase } from './db.js'; import { env } from './config.js'; import { User, Document, Version, Chunk, Message, Conversation } from './models.js'; import { hashPassword, verifyPassword, setAuth, requireAuth, cookieOptions } from './auth.js'; import { processPdf } from './ingest.js'; import { answer, embed, GREETING_REPLY, groqFallbackAvailable, isSimpleGreeting, ProviderError, safeVersionIds, vectorSearch } from './rag.js';
 class HttpError extends Error { constructor(public status:number,message:string){super(message)} }
 const validId=/^[a-f0-9]{24}$/i;
 const app = express(); app.param('id',(_req,res,next,id)=>validId.test(id)?next():res.status(400).json({error:'Invalid id'})); app.use(helmet()); app.use(cors({ origin: env.FRONTEND_URL, credentials: true })); app.use(express.json({ limit: '1mb' })); app.use(cookieParser()); app.use(rateLimit({ windowMs: 60_000, limit: 100, standardHeaders: true })); app.use('/api/auth',rateLimit({windowMs:15*60_000,limit:20,standardHeaders:true}));
@@ -44,8 +44,13 @@ app.post('/api/chat',requireAuth,async(req,res,next)=>{try{
   const previous=history.reverse().map(m=>({role:String(m.role),content:String(m.content)}));
   const searchText=[...previous.filter(m=>m.role==='user').slice(-2).map(m=>m.content),q.question].join(' ');
   const ids=await safeVersionIds(req.userId!,requested);
-  const evidence=await vectorSearch(req.userId!,ids,await embed(searchText));
-  const result=await answer(q.question,evidence,previous,{provider:q.provider,allowFallback:q.allowFallback});
+  let result: { answer: string; citations: Awaited<ReturnType<typeof vectorSearch>>; providerUsed: string; fallbackUsed: boolean };
+  if(isSimpleGreeting(q.question)){
+    result={answer:GREETING_REPLY,citations:[],providerUsed:'local',fallbackUsed:false};
+  }else{
+    const evidence=await vectorSearch(req.userId!,ids,await embed(searchText));
+    result=await answer(q.question,evidence,previous,{provider:q.provider,allowFallback:q.allowFallback});
+  }
   const current=await safeVersionIds(req.userId!,requested);
   if(ids.length!==current.length||ids.some(id=>!current.includes(id)))return res.status(409).json({error:'Documents changed while answering. Please retry.'});
   const session=await mongoose.startSession();let savedId='';

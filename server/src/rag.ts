@@ -8,8 +8,15 @@ const toObjectId = (id: string) => new (Types.ObjectId as any)(id);
 const ai = new GoogleGenerativeAI(env.GEMINI_API_KEY);
 export type AiProvider = 'gemini' | 'groq';
 export type PageText = { page: number; text: string };
-export type Evidence = { chunkId: string; documentId: string; documentName: string; page: number; excerpt: string; score?: number };
+export type Evidence = { index?: number; chunkId: string; documentId: string; documentName: string; page: number; excerpt: string; score?: number };
 export class ProviderError extends Error { constructor(public status: number, message: string, public fallbackAvailable = false) { super(message); } }
+
+export const GREETING_REPLY = 'Hello! How can I help you with your documents today?';
+const GREETING_RE = /^(?:hi|hello|hey|good\s+(?:morning|afternoon|evening)|greetings)(?:\s+(?:there|virallens))?[!.,?]*$/i;
+
+export function isSimpleGreeting(question: string) {
+  return GREETING_RE.test(question.trim());
+}
 
 export function groqFallbackAvailable() {
   return Boolean(env.GROQ_API_KEY) && (env.AI_FALLBACK_PROVIDER ?? 'groq') === 'groq';
@@ -32,8 +39,23 @@ function buildPromptParts(question: string, evidence: Evidence[], history: {role
   return { system, user };
 }
 
-export function extractCitations(text: string, evidence: Evidence[]) {
-  return evidence.filter((_, i) => text.includes(`[${i + 1}]`));
+export function normalizeCitations(text: string, evidence: Evidence[]) {
+  const map = new Map<number, number>();
+  const citations: Evidence[] = [];
+  const normalizedText = text.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (full, group: string) => {
+    const nums = group.split(',').map(s => Number(s.trim())).filter(n => Number.isInteger(n) && n >= 1 && n <= evidence.length);
+    if (!nums.length) return full;
+    return nums.map(orig => {
+      let next = map.get(orig);
+      if (!next) {
+        next = citations.length + 1;
+        map.set(orig, next);
+        citations.push({ ...evidence[orig - 1], index: next });
+      }
+      return `[${next}]`;
+    }).join('');
+  });
+  return { answer: normalizedText, citations };
 }
 
 async function generateWithGemini(system: string, user: string) {
@@ -79,19 +101,19 @@ export async function answer(
   const canFallback = options?.fallbackAvailable ?? groqFallbackAvailable();
 
   if (chosen === 'groq') {
-    const text = await runGroq(system, user);
-    return { answer: text, citations: extractCitations(text, evidence), providerUsed: 'groq' as AiProvider, fallbackUsed: false };
+    const raw = await runGroq(system, user);
+    return { ...normalizeCitations(raw, evidence), providerUsed: 'groq' as AiProvider, fallbackUsed: false };
   }
 
   try {
-    const text = await runGemini(system, user);
-    return { answer: text, citations: extractCitations(text, evidence), providerUsed: 'gemini' as AiProvider, fallbackUsed: false };
+    const raw = await runGemini(system, user);
+    return { ...normalizeCitations(raw, evidence), providerUsed: 'gemini' as AiProvider, fallbackUsed: false };
   } catch (error) {
     if (!isQuotaError(error)) throw error;
     if (!canFallback) throw new ProviderError(429, 'AI provider quota reached. Please try again later.');
     if (!options?.allowFallback) throw new ProviderError(429, 'Gemini quota reached. Consent to Groq fallback to retry.', true);
-    const text = await runGroq(system, user);
-    return { answer: text, citations: extractCitations(text, evidence), providerUsed: 'groq' as AiProvider, fallbackUsed: true };
+    const raw = await runGroq(system, user);
+    return { ...normalizeCitations(raw, evidence), providerUsed: 'groq' as AiProvider, fallbackUsed: true };
   }
 }
 

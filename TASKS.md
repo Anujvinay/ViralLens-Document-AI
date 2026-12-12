@@ -68,3 +68,12 @@
 - Added `GET /api/ai-config`, explicit `provider` selection (`gemini` or `groq`), and consent-based `allowFallback` retry on Gemini HTTP `429` in `server/src/index.ts` and `web/app/workspace/page.tsx`, plus updated provider privacy disclosures.
 - Verified `npm run typecheck`, `npm run lint` (`--max-warnings=0`), 5/5 Vitest tests in `server/src/rag.test.ts`, and `docker compose up -d --build`.
 - End-to-end Docker verification passed against `http://localhost:3000` and `http://localhost:5000`: `GET /api/ai-config` (`provider: gemini`, `fallbackAvailable: true`), explicit Groq chat with grounded `[1]` citation, Gemini `429` requiring consent before Groq fallback (`fallbackUsed: true`), and Playwright browser chat answer with citation.
+
+## Final citation, popover UI, and greeting verification on 2026-12-12
+
+- Normalized `[n]` citations in `server/src/rag.ts` (`normalizeCitations`) and added `index` on `messageSchema.citations` in `server/src/models.ts` so non-consecutive LLM citations (such as `[2]`, `[4]`) remap consistently to `[1]`, `[2]` in both answer text and persisted citations.
+- Added `web/app/workspace/citations.ts` to preserve matching citation numbers on both new indexed messages and previously saved conversations without stored `index` fields.
+- Replaced the always-visible `Sources (N)` list in `web/app/workspace/page.tsx` with compact inline clickable `[n]` citation buttons and an accessible `role="dialog"` popover (`Escape` and outside-click dismissible), keeping source details hidden by default.
+- Added local standalone-greeting handling (`isSimpleGreeting`) in `server/src/rag.ts` and `server/src/index.ts` before `embed()`/`answer()`, responding with `"Hello! How can I help you with your documents today?"` with zero Gemini or Groq API quota consumed.
+- Verified `npm run lint` (`--max-warnings=0`), `npm run typecheck`, 12/12 Vitest tests (`server/src/rag.test.ts` 9 tests + `web/app/workspace/citations.test.ts` 3 tests), and `npm run build`.
+- Rebuilt and recreated Docker services (`docker compose up -d --build`). Passed `CHAT_PROVIDER=groq node scripts/rag-integration.mjs`, `CHAT_PROVIDER=groq node scripts/security-integration.mjs`, `node scripts/api-validation.mjs`, and Playwright desktop (`1440x900`) + mobile (`390x844`) greeting/popover checks.
