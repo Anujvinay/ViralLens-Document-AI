@@ -1,7 +1,7 @@
 import './globals.css';
-import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import type { Metadata } from 'next';
-const sans=IBM_Plex_Sans({subsets:['latin'],weight:['400','500','600'],variable:'--font-sans'});
-const mono=IBM_Plex_Mono({subsets:['latin'],weight:['400','500'],variable:'--font-mono'});
+const sans=localFont({src:'../fonts/ibm-plex-sans-latin.woff2',weight:'400 600',variable:'--font-sans'});
+const mono=localFont({src:[{path:'../fonts/ibm-plex-mono-400-latin.woff2',weight:'400'},{path:'../fonts/ibm-plex-mono-500-latin.woff2',weight:'500'}],variable:'--font-mono'});
 export const metadata:Metadata={title:'ViralLens | Evidence workspace',description:'Ask questions across private PDF documents'};
 export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><body className={`${sans.variable} ${mono.variable}`}>{children}</body></html>}

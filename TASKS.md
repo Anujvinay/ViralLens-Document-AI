@@ -12,7 +12,8 @@
 
 ## Remaining
 
-- Add full Playwright browser coverage and deeper API isolation tests
+- Rerun the full real Gemini RAG and prompt-injection suites when provider quota is available. The latest Docker run stopped at HTTP 429 during chat; earlier synthetic runs passed before the final persistence fix.
+- Optional enhancements deferred: streaming responses, PDF page viewer, document rename, and richer chat controls.
 
 ## Verification on 2026-12-12
 
@@ -34,3 +35,28 @@
 - Playwright browser smoke passed registration, authenticated workspace access, logout, and login.
 - DESIGN.md implementation: IBM Plex typography, mineral-slate/petrol-teal tokens, optical mark, three-pane workspace, responsive source/library rail, complete message thread, sticky composer, consent disclosure, logout, and inline document/conversation controls.
 - Browser screenshots reviewed at 1440x900, 768x900, and 390x844; all reported zero horizontal overflow.
+
+## Document scope and multi-turn update
+
+- Conversations now store selected document IDs. Chat validates every selected ID against the authenticated user's ready documents and restricts vector retrieval to their active versions.
+- Follow-up retrieval incorporates recent questions; generation receives bounded prior turns as reference context only.
+- Frontend shows document checkboxes, Select all / Deselect all, selected names in the composer, and restores scope on history selection. Message scrolling follows new content only when already near the bottom.
+- Replacement and deletion invalidate saved cited answers; in-flight chat detects active-version changes before saving.
+- Verified after change: ESLint passed, typecheck passed, two existing unit tests passed, local production build passed.
+- This note was superseded by the audit-fix verification below.
+
+## Independent audit fixes and final verification on 2026-12-12
+
+- Read and preserved `AUDIT_REPORT.md` and the uncommitted document-scope work. Fixed long-title mobile header overflow, chat retry/error placement, orphan conversations, malformed ID and upload responses, replacement selection, deletion confirmation, citation invalidation by document ID, auth rate limiting/cookie clearing, tablet Library label, scroll control, and favicon.
+- During replacement, the previous active version remains eligible for retrieval; new uploads without an active version remain excluded. Database-backed ownership/version/deletion scope test passed.
+- Chat writes conversation and both messages in one MongoDB transaction after embedding/generation. Focused transaction test passed. The initial implementation lacked Mongoose `ordered:true` for multiple document creation; a real Docker RAG rerun exposed this, and it was fixed.
+- `node scripts/api-validation.mjs` against the rebuilt Docker API passed unauthorized access, invalid ObjectIds, MIME 415, malformed multipart 400, oversized upload 413, and invalid chat input 400.
+- `node --env-file=.env scripts/chat-failure-integration.mjs` passed against an isolated API with an intentionally invalid embedding model: no orphan conversation or partial messages after provider failure.
+- `node --env-file=.env scripts/scroll-e2e.mjs` against the rebuilt Docker frontend passed 24-message scrolling, composer visibility, and 390px/320px long-title header/tab bounds.
+- `node --env-file=.env scripts/chat-retry-e2e.mjs` against rebuilt Docker passed inline chat error, retained retry draft, no duplicate turn, replacement selection, and deletion Confirm/Cancel.
+- Earlier `scripts/workspace-e2e.mjs` passed real registration, PDF upload, selected-document chat with citation, follow-up/history, logout/login, and 1440/768/390 viewport checks against the local updated workspace. An earlier real `scripts/rag-integration.mjs` passed A/B/both scope, follow-up, replacement, deletion, and cross-user rejection before the audit persistence change. The independent audit also recorded a passing security RAG run.
+- `npm run lint`, `npm run typecheck`, unit tests (2/2), and local production build passed after audit fixes. The informational Next ESLint pages warning was removed by correcting the namespaced rule.
+- Docker initially failed to build because `fonts.googleapis.com` DNS was unavailable inside the image. Local IBM Plex WOFF2 assets removed the build-time network dependency; `docker compose up -d --build` then passed and recreated both services. API-only rebuild after the transaction correction passed. Running API, frontend, and favicon each returned HTTP 200.
+- Final real `scripts/rag-integration.mjs` on Docker ingested two PDFs and rejected cross-user selection, but Gemini returned HTTP 429 during chat. The security suite rerun also encountered provider quota. The API now returns a clear 429 message. Full real RAG after the transaction fix and malicious-document behavior remain unverified until quota recovers.
+- Final post-fix `npm run lint`, `npm run typecheck`, 2/2 Vitest tests, and `npm run build` passed. The rebuilt Docker app passed browser registration, workspace access, logout, and login through `scripts/browser-smoke.mjs`.
+- Captured and inspected the final 390px long-title screenshot in ignored `artifacts/mobile-final.png`; header menu and tabs remain visible, title truncates, and the composer remains in view.
