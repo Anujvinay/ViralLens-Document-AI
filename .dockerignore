@@ -1,0 +1,11 @@
+node_modules
+.next
+web/.next
+dist
+.git
+.env
+ASSIGNMENT.pdf
+uploads
+coverage
+test-results
+*.tsbuildinfo

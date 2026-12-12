@@ -2,30 +2,28 @@
 
 ## Completed
 
-- TypeScript Next.js/Express foundation with secure cookie authentication
-- User-scoped MongoDB models and document version states
-- PDF signature/size validation, page-aware extraction, chunking, Gemini embeddings
-- Grounded Gemini answers, citation validation, active-version retrieval filters
-- Document upload, listing, deletion, and frontend chat/citation integration
-- Atlas index definition in `ATLAS_VECTOR_INDEX.json`
-- Dockerfile and Docker Compose configuration
-- PDF requirements extracted from the original brief
+- Secure TypeScript Next.js/Express foundation and user-scoped MongoDB models
+- PDF validation, page extraction, chunking, Gemini embeddings, grounded answers, and citation validation
+- Document upload/list/delete plus frontend chat and citation previews
+- Replacement-version API with processing state and active-version retirement guards
+- Conversation creation, owned message retrieval, and conversation deletion invalidation
+- Atlas vector index configuration and Docker configuration
+- Explicit ESLint 9 + Next configuration
 
 ## Remaining
 
-- Add replacement-version API/UI and persisted conversation history
-- Add API integration, security isolation, and Playwright E2E tests
-- Create the Atlas Vector Search index manually before semantic retrieval can work
-- Execute a container build and production smoke test
+- Add full Playwright browser coverage and deeper API isolation tests
+- Complete replacement controls and conversation history UI
+- Run a full container health smoke test after startup
 
 ## Verification on 2026-12-12
 
-- MongoDB URI loaded from the root `.env`; actual Atlas ping passed against `virallens`.
-- `chunks.listSearchIndexes()` returned zero indexes. Create `chunk_vector_index` from `ATLAS_VECTOR_INDEX.json` on the `chunks` collection.
-- Gemini verification was completed earlier and was not repeated.
+- MongoDB actual ping passed against Atlas database `virallens`.
+- Atlas `chunk_vector_index` reported `READY` with 3072 dimensions and the expected filters.
+- Synthetic Atlas vector retrieval returned the inserted chunk with a positive score; synthetic data was deleted afterward.
 - `npm run typecheck`: passed.
 - `npm test -- --run --pool=threads --poolOptions.threads.singleThread=true`: passed, 2 tests.
-- `npm run build`: passed for API and Next.js frontend.
-- Next.js 15.5.29 installation repaired, including the local executable and platform optional dependencies.
-- Frontend integration: document list, upload, delete, chat, loading state, and citation previews call real APIs.
-- Remaining build warning: non-blocking CSS autoprefixer warning for `end` alignment.
+- `npm run lint`: passed with ESLint 9 and Next rules; only the Next pages-directory informational message remains.
+- `npm run build`: passed for API and Next.js.
+- `docker compose build`: passed for API and web images.
+- Known non-blocking warning: CSS autoprefixer recommends `flex-end` for one alignment value.
