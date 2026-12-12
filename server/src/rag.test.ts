@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { answer, buildRetrievalQuery, CAPABILITY_REPLY, chunkPages, extractPdfPageText, filterRelevantHistory, GREETING_REPLY, IDENTITY_REPLY, isContextualFollowUp, isSimpleGreeting, localQuickReply, normalizeCitations, ProviderError, rerankEvidence } from './rag.js';
+import { ProviderError } from './middleware/security.js';
+import { chunkPages, extractPdfPageText } from './services/pdf.service.js';
+import {
+  answer,
+  buildRetrievalQuery,
+  CAPABILITY_REPLY,
+  filterRelevantHistory,
+  GREETING_REPLY,
+  IDENTITY_REPLY,
+  isContextualFollowUp,
+  isSimpleGreeting,
+  localQuickReply,
+  normalizeCitations,
+  rerankEvidence
+} from './services/rag.service.js';
 
 const sampleEvidence = [
   { chunkId: 'c1', documentId: 'd1', documentName: 'Policy.pdf', page: 1, excerpt: 'Introductory overview.' },

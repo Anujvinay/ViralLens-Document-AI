@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { User, Document, Conversation, Message } from '../server/dist/models.js';
+import { User, Document, Conversation, Message } from '../../server/dist/models/index.js';
 
-const api=process.env.API_URL||'http://localhost:5003';
+const api=process.env.API_URL||'http://localhost:5000';
 const email=`provider-failure-${Date.now()}@example.test`;
 const register=await fetch(`${api}/api/auth/register`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password:'ProviderFailureTest123!'})});
 assert.equal(register.status,201);

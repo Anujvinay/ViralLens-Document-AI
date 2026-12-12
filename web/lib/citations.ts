@@ -1,8 +1,6 @@
-export type Citation = { index?: number; documentId?: string; documentName: string; page: number; excerpt: string };
-export type ResolvedCitation = Citation & { index: number };
-export type AnswerSegment =
-  | { type: 'text'; text: string }
-  | { type: 'cite'; index: number; citation: ResolvedCitation };
+import type { AnswerSegment, Citation, ResolvedCitation } from '../types/workspace';
+
+export type { AnswerSegment, Citation, ResolvedCitation };
 
 export function resolveMessageCitations(content: string, citations: Citation[] = []) {
   const byIndex = new Map<number, ResolvedCitation>();
@@ -18,9 +16,9 @@ export function resolveMessageCitations(content: string, citations: Citation[] =
   const seen: Record<number, true> = {};
   const markers: number[] = [];
   const re = /\[(\d+)\]/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(content)) !== null) {
-    const n = Number(m[1]);
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(content)) !== null) {
+    const n = Number(match[1]);
     if (n > 0 && !seen[n]) {
       seen[n] = true;
       markers.push(n);

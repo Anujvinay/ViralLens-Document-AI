@@ -32,7 +32,10 @@ export function parseMarkdownBlocks(input: string): MdBlock[] {
 
   while (i < lines.length) {
     const line = lines[i];
-    if (!line.trim()) { i++; continue; }
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
 
     const fence = /^```([a-zA-Z0-9_-]*)\s*$/.exec(line.trim());
     if (fence) {
@@ -117,7 +120,12 @@ export function parseMarkdownBlocks(input: string): MdBlock[] {
 
 type CiteRenderer = (c: ResolvedCitation, key: string) => React.ReactNode;
 
-function renderTextWithCitations(text: string, byIndex: Map<number, ResolvedCitation>, renderCite: CiteRenderer, keyPrefix: string): React.ReactNode[] {
+function renderTextWithCitations(
+  text: string,
+  byIndex: Map<number, ResolvedCitation>,
+  renderCite: CiteRenderer,
+  keyPrefix: string
+): React.ReactNode[] {
   const { segments } = splitAnswerSegments(text, byIndex);
   const nodes: React.ReactNode[] = [];
   for (let i = 0; i < segments.length; i++) {
@@ -155,7 +163,12 @@ function renderTextWithCitations(text: string, byIndex: Map<number, ResolvedCita
   return nodes;
 }
 
-function renderInline(text: string, byIndex: Map<number, ResolvedCitation>, renderCite: CiteRenderer, keyPrefix: string): React.ReactNode[] {
+function renderInline(
+  text: string,
+  byIndex: Map<number, ResolvedCitation>,
+  renderCite: CiteRenderer,
+  keyPrefix: string
+): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   const tokenRe = /(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<!\*)\*[^*\n]+\*(?!\*)|(?<![a-zA-Z0-9])_[^_\n]+_(?![a-zA-Z0-9])|\[[^\]\n]+\]\([^)\n]+\))/g;
   let last = 0;
@@ -168,11 +181,19 @@ function renderInline(text: string, byIndex: Map<number, ResolvedCitation>, rend
     }
     const tok = match[0];
     if (tok.startsWith('`')) {
-      nodes.push(<code className="md-inline-code" key={`${keyPrefix}-code-${k++}`}>{tok.slice(1, -1)}</code>);
+      nodes.push(
+        <code className="md-inline-code" key={`${keyPrefix}-code-${k++}`}>
+          {tok.slice(1, -1)}
+        </code>
+      );
     } else if (tok.startsWith('**')) {
-      nodes.push(<strong key={`${keyPrefix}-b-${k++}`}>{renderTextWithCitations(tok.slice(2, -2), byIndex, renderCite, `${keyPrefix}-bi-${k}`)}</strong>);
+      nodes.push(
+        <strong key={`${keyPrefix}-b-${k++}`}>{renderTextWithCitations(tok.slice(2, -2), byIndex, renderCite, `${keyPrefix}-bi-${k}`)}</strong>
+      );
     } else if (tok.startsWith('*') || tok.startsWith('_')) {
-      nodes.push(<em key={`${keyPrefix}-em-${k++}`}>{renderTextWithCitations(tok.slice(1, -1), byIndex, renderCite, `${keyPrefix}-ei-${k}`)}</em>);
+      nodes.push(
+        <em key={`${keyPrefix}-em-${k++}`}>{renderTextWithCitations(tok.slice(1, -1), byIndex, renderCite, `${keyPrefix}-ei-${k}`)}</em>
+      );
     } else if (tok.startsWith('[')) {
       const lm = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(tok);
       const href = lm ? safeHref(lm[2]) : null;
@@ -198,7 +219,7 @@ function renderInline(text: string, byIndex: Map<number, ResolvedCitation>, rend
 export function SafeMarkdown({
   content,
   byIndex,
-  renderCite,
+  renderCite
 }: {
   content: string;
   byIndex: Map<number, ResolvedCitation>;

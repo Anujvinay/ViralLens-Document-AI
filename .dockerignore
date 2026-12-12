@@ -8,4 +8,7 @@ ASSIGNMENT.pdf
 uploads
 coverage
 test-results
+artifacts
+debug.log
+playwright-report
 *.tsbuildinfo

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveMessageCitations, splitAnswerSegments } from './citations.js';
+import { resolveMessageCitations, splitAnswerSegments } from './citations';
 
 describe('frontend citation resolver', () => {
   it('maps previously saved conversations with non-consecutive [2] and [4] markers without stored indices', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { chromium } from '@playwright/test';
-import { User, Document } from '../server/dist/models.js';
+import { User, Document } from '../../server/dist/models/index.js';
 
 const api=process.env.API_URL||'http://localhost:5000',web=process.env.WEB_URL||'http://localhost:3000';
 const email=`retry-${Date.now()}@example.test`,password='RetryTestPassword123!';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { Document } from '../server/dist/models.js';
-import { safeVersionIds } from '../server/dist/rag.js';
+import { Document } from '../../server/dist/models/index.js';
+import { safeVersionIds } from '../../server/dist/services/rag.service.js';
 
 await mongoose.connect(process.env.MONGODB_URI);
 const owner=new mongoose.Types.ObjectId(),other=new mongoose.Types.ObjectId(),active=new mongoose.Types.ObjectId();

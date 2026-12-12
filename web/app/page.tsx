@@ -1,17 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { ThemeSegmented, useThemeMode } from './theme';
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-
-function Mark() {
-  return (
-    <svg className="optical-mark" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
-      <path d="M7 12h10" />
-    </svg>
-  );
-}
+import { BrandMark } from '../components/BrandMark';
+import { ThemeSegmented } from '../components/ThemeControls';
+import { useThemeMode } from '../hooks/useThemeMode';
+import { authenticate } from '../services/api';
 
 export default function Home() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -33,13 +25,7 @@ export default function Home() {
     setLoading(true);
     setError('');
     try {
-      const r = await fetch(`${API}/api/auth/${mode}`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!r.ok) throw new Error((await r.json()).error || 'Request failed');
+      await authenticate(mode, email, password);
       location.href = '/workspace';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Network error');
@@ -53,7 +39,7 @@ export default function Home() {
       <section className="auth-context">
         <div className="auth-brand-row">
           <div className="brand">
-            <Mark />
+            <BrandMark />
             <span>ViralLens</span>
           </div>
           <div className="auth-theme-mobile">
@@ -80,10 +66,22 @@ export default function Home() {
         </div>
         <div className="auth-form">
           <div className="mode-tabs" role="tablist">
-            <button type="button" className={mode === 'login' ? 'active' : ''} role="tab" aria-selected={mode === 'login'} onClick={() => switchMode('login')}>
+            <button
+              type="button"
+              className={mode === 'login' ? 'active' : ''}
+              role="tab"
+              aria-selected={mode === 'login'}
+              onClick={() => switchMode('login')}
+            >
               Sign in
             </button>
-            <button type="button" className={mode === 'register' ? 'active' : ''} role="tab" aria-selected={mode === 'register'} onClick={() => switchMode('register')}>
+            <button
+              type="button"
+              className={mode === 'register' ? 'active' : ''}
+              role="tab"
+              aria-selected={mode === 'register'}
+              onClick={() => switchMode('register')}
+            >
               Create account
             </button>
           </div>
@@ -92,7 +90,16 @@ export default function Home() {
           <form onSubmit={submit}>
             <label htmlFor="auth-email">
               Email
-              <input id="auth-email" name="email" type="email" autoComplete="email" placeholder="you@company.com" value={email} onChange={e => setEmail(e.target.value)} required />
+              <input
+                id="auth-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@company.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                required
+              />
             </label>
             <label htmlFor="auth-password">
               Password

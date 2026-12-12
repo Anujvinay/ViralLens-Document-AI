@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Conversation, Message } from '../server/dist/models.js';
+import { Conversation, Message } from '../../server/dist/models/index.js';
 await mongoose.connect(process.env.MONGODB_URI);
 const userId=new mongoose.Types.ObjectId();let id;
 const session=await mongoose.startSession();

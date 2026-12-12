@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { chromium } from '@playwright/test';
-import { mkdir } from 'node:fs/promises';
-import { User, Conversation, Message } from '../server/dist/models.js';
+import { User, Conversation, Message } from '../../server/dist/models/index.js';
 
 const email=`scroll-${Date.now()}@example.test`,password='ScrollTestPassword123!';
 const title='Long synthetic conversation title that exceeds mobile width by far';
@@ -45,8 +44,13 @@ try {
       await page.getByRole('button',{name:tab,exact:true}).click();
       const m=await page.evaluate(()=>{const menu=document.querySelector('.mobile-menu').getBoundingClientRect(),tabs=document.querySelector('.mobile-tabs').getBoundingClientRect();return {overflow:document.documentElement.scrollWidth-innerWidth,menuLeft:menu.left,menuRight:menu.right,tabsRight:tabs.right}});
       assert(m.overflow<=0&&m.menuLeft>=0&&m.menuRight<=width&&m.tabsRight<=width,JSON.stringify({width,tab,...m}));
-      if(width===390&&tab==='Chat'){await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/mobile-final.png'})}
     }
   }
   console.log('long-title-mobile-header-390-320:ok');
-} finally {await browser.close()}
+} finally {
+  await browser.close();
+  await mongoose.connect(process.env.MONGODB_URI);
+  const u=await User.findOne({email});
+  if(u){await Message.deleteMany({userId:u._id});await Conversation.deleteMany({userId:u._id});await User.deleteOne({_id:u._id})}
+  await mongoose.disconnect();
+}

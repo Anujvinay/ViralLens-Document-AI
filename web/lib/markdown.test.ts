@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMarkdownBlocks, safeHref } from './markdown.js';
+import { parseMarkdownBlocks, safeHref } from './markdown';
 
 describe('safe markdown parser', () => {
   it('parses headings, lists, blockquotes, tables, and fenced code blocks', () => {
