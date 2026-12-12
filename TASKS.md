@@ -13,8 +13,6 @@
 ## Remaining
 
 - Add full Playwright browser coverage and deeper API isolation tests
-- Complete replacement controls and conversation history UI
-- Run a full container health smoke test after startup
 
 ## Verification on 2026-12-12
 
@@ -26,4 +24,7 @@
 - `npm run lint`: passed with ESLint 9 and Next rules; only the Next pages-directory informational message remains.
 - `npm run build`: passed for API and Next.js.
 - `docker compose build`: passed for API and web images.
+- Docker runtime health: passed; API `/health` returned 200 on port 5000 and frontend returned 200 on port 3000.
+- Replacement control and conversation history UI added to the workspace.
+- API replacement/conversation ownership logic typechecked and unit-tested only; full integration/E2E coverage remains pending.
 - Known non-blocking warning: CSS autoprefixer recommends `flex-end` for one alignment value.
