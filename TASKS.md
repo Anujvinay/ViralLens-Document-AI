@@ -28,3 +28,7 @@
 - Replacement control and conversation history UI added to the workspace.
 - API replacement/conversation ownership logic typechecked and unit-tested only; full integration/E2E coverage remains pending.
 - Known non-blocking warning: CSS autoprefixer recommends `flex-end` for one alignment value.
+- Build URL fix: `NEXT_PUBLIC_API_URL` is now passed at Docker build time and compiled frontend fallbacks/defaults consistently use port 5000.
+- Independent report verification: the prior frontend/API port mismatch was genuine and is documented in `AI_USAGE.md`.
+- Rebuilt/recreated Docker services; served bundle contains `http://localhost:5000`.
+- Playwright browser smoke passed registration, authenticated workspace access, logout, and login.

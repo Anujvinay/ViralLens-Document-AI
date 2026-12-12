@@ -9,7 +9,7 @@ ViralLens is a private PDF evidence workspace: upload a document, ask a natural-
 3. Start both applications with `npm run dev`.
 4. Open `http://localhost:3000`.
 
-The API listens on `http://localhost:4000`. Create the Atlas Vector Search index on the `chunks` collection using [`ATLAS_VECTOR_INDEX.json`](ATLAS_VECTOR_INDEX.json). The configured embedding dimensions must match the selected Gemini embedding model.
+The API listens on `http://localhost:5000`. Create the Atlas Vector Search index on the `chunks` collection using [`ATLAS_VECTOR_INDEX.json`](ATLAS_VECTOR_INDEX.json). The configured embedding dimensions must match the selected Gemini embedding model.
 
 The service checks ownership and active version state before vector retrieval. Uploaded PDFs are processed by Gemini for embeddings; document text is sent to Google under the configured provider's terms. The workspace displays this processing disclosure before users upload.
 

@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 type Doc={_id:string;title:string;status:string};type Citation={documentName:string;page:number;excerpt:string};type Conversation={_id:string;title:string};
-const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:4000';
+const API=process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000';
 export default function Workspace(){const [docs,setDocs]=useState<Doc[]>([]),[conversations,setConversations]=useState<Conversation[]>([]),[conversationId,setConversationId]=useState(''),[question,setQuestion]=useState(''),[answer,setAnswer]=useState<{answer:string;citations:Citation[]}|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');const uploadRef=useRef<HTMLInputElement>(null),replaceRef=useRef<HTMLInputElement>(null),[replaceId,setReplaceId]=useState('');
 async function load(){const [d,c]=await Promise.all([fetch(`${API}/api/documents`,{credentials:'include'}),fetch(`${API}/api/conversations`,{credentials:'include'})]);if(d.ok)setDocs(await d.json());if(c.ok)setConversations(await c.json())}useEffect(()=>{load()},[]);
 async function sendFile(file:File|undefined,id?:string){if(!file)return;setBusy(true);const f=new FormData();f.append('file',file);const r=await fetch(`${API}/api/documents${id?`/${id}/versions`:''}`,{method:'POST',credentials:'include',body:f});setNotice(r.ok?'Processing started':'Upload failed');await load();setBusy(false)}

@@ -1,6 +1,9 @@
 services:
   api:
-    build: .
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:5000
     command: node dist/index.js
     env_file: .env
     ports: ["5000:5000"]
