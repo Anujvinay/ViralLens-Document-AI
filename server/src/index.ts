@@ -1,4 +1,4 @@
-import express from 'express'; import mongoose from 'mongoose'; import cors from 'cors'; import helmet from 'helmet'; import cookieParser from 'cookie-parser'; import rateLimit from 'express-rate-limit'; import Busboy from 'busboy'; import { z } from 'zod'; import { connectDatabase } from './db.js'; import { env } from './config.js'; import { User, Document, Version, Chunk, Message, Conversation } from './models.js'; import { hashPassword, verifyPassword, setAuth, requireAuth, cookieOptions } from './auth.js'; import { processPdf } from './ingest.js'; import { answer, embed, groqFallbackAvailable, localQuickReply, ProviderError, safeVersionIds, vectorSearch } from './rag.js';
+import express from 'express'; import mongoose from 'mongoose'; import cors from 'cors'; import helmet from 'helmet'; import cookieParser from 'cookie-parser'; import rateLimit from 'express-rate-limit'; import Busboy from 'busboy'; import { z } from 'zod'; import { connectDatabase } from './db.js'; import { env } from './config.js'; import { User, Document, Version, Chunk, Message, Conversation } from './models.js'; import { hashPassword, verifyPassword, setAuth, requireAuth, cookieOptions } from './auth.js'; import { processPdf } from './ingest.js'; import { answer, buildRetrievalQuery, embed, filterRelevantHistory, groqFallbackAvailable, localQuickReply, ProviderError, safeVersionIds, vectorSearch } from './rag.js';
 class HttpError extends Error { constructor(public status:number,message:string){super(message)} }
 const validId=/^[a-f0-9]{24}$/i;
 const app = express(); app.param('id',(_req,res,next,id)=>validId.test(id)?next():res.status(400).json({error:'Invalid id'})); app.use(helmet()); app.use(cors({ origin: env.FRONTEND_URL, credentials: true })); app.use(express.json({ limit: '1mb' })); app.use(cookieParser()); app.use(rateLimit({ windowMs: 60_000, limit: 100, standardHeaders: true })); app.use('/api/auth',rateLimit({windowMs:15*60_000,limit:20,standardHeaders:true}));
@@ -40,18 +40,18 @@ app.post('/api/chat',requireAuth,async(req,res,next)=>{try{
   if(!requested.length)return res.status(400).json({error:'Select at least one document'});
   const owned=await Document.find({_id:{$in:requested},userId:req.userId,status:{$in:['ready','processing']},activeVersionId:{$ne:null}}).select('_id');
   if(owned.length!==new Set(requested).size)return res.status(400).json({error:'Selected documents must have an active version and be owned by you'});
-  const allMessages=conversation?await Message.find({conversationId:conversation._id,userId:req.userId}).sort({createdAt:1}).lean():[];
+  const allMessages=conversation?await Message.find({conversationId:conversation._id,userId:req.userId}).sort({createdAt:1,_id:1}).lean():[];
   if(q.truncateFrom!==undefined&&q.truncateFrom>allMessages.length)return res.status(400).json({error:'Invalid message index for edit or regeneration'});
   const prior=q.truncateFrom!==undefined?allMessages.slice(0,q.truncateFrom):allMessages;
-  const previous=prior.slice(-6).map(m=>({role:String(m.role),content:String(m.content)}));
-  const searchText=[...previous.filter(m=>m.role==='user').slice(-2).map(m=>m.content),q.question].join(' ');
+  const previous=filterRelevantHistory(prior.map(m=>({role:String(m.role),content:String(m.content)}))).slice(-6);
+  const searchText=buildRetrievalQuery(q.question,previous);
   const ids=await safeVersionIds(req.userId!,requested);
   const quick=localQuickReply(q.question);
   let result: { answer: string; citations: Awaited<ReturnType<typeof vectorSearch>>; providerUsed: string; fallbackUsed: boolean };
   if(quick!==null){
     result={answer:quick,citations:[],providerUsed:'local',fallbackUsed:false};
   }else{
-    const evidence=await vectorSearch(req.userId!,ids,await embed(searchText));
+    const evidence=await vectorSearch(req.userId!,ids,await embed(searchText),8,q.question);
     result=await answer(q.question,evidence,previous,{provider:q.provider,allowFallback:q.allowFallback});
   }
   const current=await safeVersionIds(req.userId!,requested);
@@ -76,7 +76,7 @@ app.post('/api/chat',requireAuth,async(req,res,next)=>{try{
 }catch(e){next(e)}});
 app.get('/api/conversations',requireAuth,async(req,res)=>res.json(await Conversation.find({userId:req.userId}).sort({updatedAt:-1}).lean()));
 app.patch('/api/conversations/:id',requireAuth,async(req,res,next)=>{try{const body=z.object({title:z.string().trim().min(1).max(80)}).parse(req.body);const c=await Conversation.findOneAndUpdate({_id:req.params.id,userId:req.userId},{$set:{title:body.title}},{new:true}).lean();if(!c)return res.status(404).json({error:'Conversation not found'});res.json(c)}catch(e){next(e)}});
-app.get('/api/conversations/:id/messages',requireAuth,async(req,res)=>{if(!await Conversation.exists({_id:req.params.id,userId:req.userId}))return res.status(404).json({error:'Conversation not found'});res.json(await Message.find({conversationId:req.params.id,userId:req.userId}).sort({createdAt:1}).lean())});
+app.get('/api/conversations/:id/messages',requireAuth,async(req,res)=>{if(!await Conversation.exists({_id:req.params.id,userId:req.userId}))return res.status(404).json({error:'Conversation not found'});res.json(await Message.find({conversationId:req.params.id,userId:req.userId}).sort({createdAt:1,_id:1}).lean())});
 app.delete('/api/conversations/:id',requireAuth,async(req,res)=>{const c=await Conversation.findOneAndDelete({_id:req.params.id,userId:req.userId});if(!c)return res.status(404).json({error:'Conversation not found'});await Message.deleteMany({conversationId:c._id,userId:req.userId});res.status(204).end()});
 app.use((err:unknown,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{ if(err instanceof HttpError)return res.status(err.status).json({error:err.message}); if(err instanceof ProviderError)return res.status(err.status).json({error:err.message,...(err.fallbackAvailable?{fallbackAvailable:true}:{})}); if(err instanceof z.ZodError)return res.status(400).json({error:'Invalid request',issues:err.issues}); const detail=err as {name?:string;code?:number|string;status?:number};console.error('request failed',detail?.name||'unknown',detail?.status||detail?.code||''); if(detail?.status===429)return res.status(429).json({error:'AI provider quota reached. Please try again later.'}); res.status(500).json({error:'Internal server error'}); });
 connectDatabase().then(()=>app.listen(env.PORT,()=>console.log(`API listening on ${env.PORT}`))).catch(()=>{ console.error('Database connection failed'); process.exit(1); });

@@ -75,3 +75,35 @@ ViralLens satisfies the assignment requirements in `ASSIGNMENT.pdf`: two-process
 2. **Atlas Search eventual consistency & PDF text kerning:** MongoDB Atlas Vector Search indexes newly ready/replaced chunks asynchronously over several seconds, and `pdf-parse` can emit minor intra-word spacing artifacts on synthetic/complex PDFs inside verbatim excerpts.
 3. **In-memory rate limiting & external privacy:** Express rate limits reset on API container restart (`429 Too many requests` also protects `/api/auth/login` under rapid automated test runs from one IP). Uploaded text processed by Gemini/Groq and MongoDB Atlas remains subject to external provider retention terms.
 4. **Deferred optional features:** Streaming token output, in-browser PDF page/highlight viewer, OCR for scanned image-only PDFs, and the external submission walkthrough video.
+
+---
+
+## 5. Focused 36-Page RAG Consistency Audit (`Gravitas` + `mongodb-search-and-ai`)
+
+**Trigger:** Manual testing with a 36-page PDF produced occasional incorrect or missing answers for working hours and `G5` bonus rates on initial requests while subsequent requests returned correct answers.
+
+### Inspected Index & Verified Root Causes
+
+MongoDB Atlas inspection confirmed version `8.0.40-patch-1d3ae863dea` with `chunk_vector_index` (`vectorSearch`, `3072` dimensions, `cosine`, filter paths `userId`, `versionId`, `status`). Three compounding defects were reproduced and confirmed:
+
+1. **Multi-turn query dilution (`server/src/index.ts`):** `searchText` unconditionally concatenated the last two user turns onto `q.question`. In a 36-page synthetic PDF diagnostic (`diag_rag_36p.mjs`), standalone `"What is the G5 bonus rate?"` ranked Page 27 #1 (`0.8494`, `14.5%`), whereas concatenating an earlier working-hours turn shifted the embedding (`0.8759–0.8806` on distractor pages), pushed Page 27 outside top 6, and caused `"cannot find the answer"`.
+2. **Low ANN recall budget, missing lexical discrimination & multi-doc starvation (`server/src/rag.ts`):** `vectorSearch()` queried `numCandidates: 60` (`limit: 6`) without identifier/phrase reranking or multi-document slot reservation, leaving narrow `~0.01` cosine margins on `"working hours"` and exposing exact codes (`G5`) to HNSW ranking variance. Also `Message.find(...).sort({ createdAt: 1 })` lacked an `_id: 1` tie-breaker for same-millisecond transactional message pairs, and prior `"I couldn't find that..."` / greeting turns were fed into `previous`.
+3. **PDF table flattening & post-ready `mongot` sync race (`server/src/ingest.ts`, `server/src/rag.ts`):** `content.items.map(x => x.str).join(' ')` + `cleanUntrustedText` stripped `(x, y)` row/column geometry and `\n` line breaks (`test_pdf_extract.mjs`), merging adjacent rows without column delimiters or kerning tolerance. `processPdf()` also set `status: 'ready'` immediately after MongoDB insert before Atlas Vector Search finished indexing newly inserted chunks, creating a temporary miss window resolved on subsequent requests.
+
+### Implemented Fixes
+
+- **Geometry-aware PDF table extraction & newline-safe chunking ([server/src/rag.ts](file:///d:/ViralLens-Assignment/server/src/rag.ts), [server/src/ingest.ts](file:///d:/ViralLens-Assignment/server/src/ingest.ts)):** Added `extractPdfPageText()` (groups visual rows by `y`, sorts by `x`, merges kerning fragments `gap <= 1.2`, inserts ` | ` on table column gaps `>= 14`), updated `cleanUntrustedText()` and `chunkPages()` to preserve `\n` row structure and split along newline/word boundaries cleanly, and added `waitForVectorIndex()` in `processPdf()` (zero-API-cost `$vectorSearch` readiness poll capped at 15s using the first chunk embedding) before flipping `Document.status` to `'ready'`.
+- **Standalone vs. contextual retrieval & clean history ([server/src/rag.ts](file:///d:/ViralLens-Assignment/server/src/rag.ts), [server/src/index.ts](file:///d:/ViralLens-Assignment/server/src/index.ts)):** Added `isContextualFollowUp()`, `buildRetrievalQuery()`, and `filterRelevantHistory()` so standalone questions embed without unrelated prior-turn dilution, genuine anaphoric/elliptical follow-ups (`"What about G6?"`, `"What is the stretch cap for it?"`) resolve against only the single preceding substantive user turn, invalidated/greeting/miss pairs are omitted from LLM context, and `Message.find` sorts deterministically by `{ createdAt: 1, _id: 1 }`.
+- **Scoped hybrid reranking & multi-doc balance ([server/src/rag.ts](file:///d:/ViralLens-Assignment/server/src/rag.ts)):** Increased `vectorSearch()` recall (`limit = 8`, `candidateLimit = Math.max(48, limit * 6)`, `numCandidates = Math.max(400, candidateLimit * 10)`), set deterministic `temperature: 0` on Gemini/Groq generation with explicit table-row reading instruction, and added `rerankEvidence()` boosting exact query terms, bigrams, and alphanumeric codes (`G5`) while capping single-doc dominance when multiple selected docs return relevant matches (`>= topVector - 0.15`).
+
+### Post-Fix Verification Results (Executed Against Rebuilt `api` Container)
+
+| Check | Command / Scope | Observed Result |
+| :--- | :--- | :--- |
+| Lint & typecheck | `npm run lint` + `npm run typecheck` | Passed (`0` warnings, clean `tsc`) |
+| Unit tests | `npm test -- --run --pool=threads --poolOptions.threads.singleThread=true` | Passed (`18/18`: `rag.test.ts` 13, `citations.test.ts` 3, `markdown.test.ts` 2) |
+| API Docker rebuild | `docker compose up -d --build api` | Passed (`virallens-assignment-api-1` rebuilt and restarted) |
+| 36-page + multi-doc E2E (Groq, zero post-ready sleep) | `verify_36p_api.mjs` against `http://localhost:5000` | Passed (`36p-consistency-and-multidoc:ok`: immediate hours p.14 `09:00 to 17:30`; standalone G5 after hours p.27 `14.5%`; contextual G6 `18.0%`; pronoun stretch cap `25.0%`; multi-doc `handbook-36p.pdf` + `regional-addendum.pdf` `+1.5%` / `08:30 to 17:00`) |
+| API input & ID validation | `node scripts/api-validation.mjs` | Passed (`invalid-object-ids:ok`, `mime-signature-multipart:ok`, `upload-size-limit:ok`, `chat-validation:ok`) |
+| Two-PDF RAG & replacement/deletion (Groq) | `$env:CHAT_PROVIDER='groq'; node scripts/rag-integration.mjs` | Passed (all 6 gates `ok`) |
+| Security & prompt injection (Groq) | `$env:CHAT_PROVIDER='groq'; node scripts/security-integration.mjs` | Passed (`document-prompt-injection-grounded-citation:ok`, `insufficient-evidence:ok`) |
