@@ -32,3 +32,5 @@
 - Independent report verification: the prior frontend/API port mismatch was genuine and is documented in `AI_USAGE.md`.
 - Rebuilt/recreated Docker services; served bundle contains `http://localhost:5000`.
 - Playwright browser smoke passed registration, authenticated workspace access, logout, and login.
+- DESIGN.md implementation: IBM Plex typography, mineral-slate/petrol-teal tokens, optical mark, three-pane workspace, responsive source/library rail, complete message thread, sticky composer, consent disclosure, logout, and inline document/conversation controls.
+- Browser screenshots reviewed at 1440x900, 768x900, and 390x844; all reported zero horizontal overflow.

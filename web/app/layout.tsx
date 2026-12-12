@@ -1,3 +1,7 @@
 import './globals.css';
-export const metadata={title:'ViralLens | Evidence workspace',description:'Ask questions across your private documents'};
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}
+import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
+import type { Metadata } from 'next';
+const sans=IBM_Plex_Sans({subsets:['latin'],weight:['400','500','600'],variable:'--font-sans'});
+const mono=IBM_Plex_Mono({subsets:['latin'],weight:['400','500'],variable:'--font-mono'});
+export const metadata:Metadata={title:'ViralLens | Evidence workspace',description:'Ask questions across private PDF documents'};
+export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><body className={`${sans.variable} ${mono.variable}`}>{children}</body></html>}
